@@ -30,8 +30,3 @@
    #:scene-window-title
    #:*scene*
    #:basic-morphenator-window))
-
-(in-package #:demo-morphenator)
-
-;;; The GTK window class used by MAIN lives here now.
-(defclass/std basic-morphenator-window (boxes:boxes-window) ())

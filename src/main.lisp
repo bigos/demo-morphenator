@@ -1,6 +1,11 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
 
+;; (ql:quickload :demo-morphenator)
 (in-package #:demo-morphenator)
+;; (main)
+
+;;; The GTK window class used by MAIN lives here now.
+(defclass/std basic-morphenator-window (boxes:boxes-window) ())
 
 (defun handle-alt-shortcut (entered model text-morph)
   "Run a registered ALT shortcut for ENTERED. Return T if handled, NIL otherwise."
@@ -182,7 +187,8 @@
 
     (when (or changed-p (world-needs-redraw-p))
       (gui-window:redraw-canvas lisp-window (format nil "EVENT_~A" event)))))
-;;; ========================
+
+;;; ============================================================================
 (defmethod draw-window ((window basic-morphenator-window))
   (declare (ignore window))
   (render-world (current-world)))
@@ -235,9 +241,9 @@
 
 ;;; ------------- main GUI ------------------------------------------------------
 (defun configure-gui-hooks ()
-  (setf gui-drawing:*client-fn-draw-objects* 'basic-morphenator:draw-window
-        gui-window-gtk:*client-fn-menu-bar*  'basic-morphenator:menu-bar
-        gui-events:*client-fn-process-event* 'basic-morphenator:process-event
+  (setf gui-drawing:*client-fn-draw-objects* 'demo-morphenator:draw-window
+        gui-window-gtk:*client-fn-menu-bar*  'demo-morphenator:menu-bar
+        gui-events:*client-fn-process-event* 'demo-morphenator:process-event
         gui-window-gtk:*initial-window-width*  600
         gui-window-gtk:*initial-window-height* 400
         gui-window-gtk:*initial-title*         (scene-window-title)))
@@ -245,7 +251,7 @@
 (defun scene-window-title ()
   (case *scene*
     (:button-demo "Button Demo")
-    (otherwise "Basic-Morphenator")))
+    (otherwise "Demo of Basic-Morphenator")))
 
 (defun initialize-application-state ()
   (let ((model (make-instance 'basic-morphenator-model)))
