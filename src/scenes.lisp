@@ -1,6 +1,8 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
-
+                                        ;
+;; (ql:quickload :demo-morphenator)
 (in-package #:demo-morphenator)
+;; (main)
 
 (defun activate-world (model world)
   "Attach WORLD to MODEL when both are non-NIL, returning WORLD."

@@ -572,3 +572,27 @@
           (process-event win :pressed (list 1 (+ bx 10) (+ by 10)))
           (process-event win :released (list 1 (+ bx 10) (+ by 10))))
         (is (= 1 (length (bm:active-menus world))))))))
+
+(test tooltip-anchors-on-entry-and-skips-redundant-motion-redraws
+  "Verify tooltip anchors at initial hover coordinates without redrawing on intra-widget motion."
+  (with-fixture with-test-window (:button-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (row (first (bm:submorphs view)))
+           (btn (first (bm:submorphs row)))
+           (hand (bm:active-hand world)))
+      (multiple-value-bind (bx by) (bm:morph-global-offset btn)
+        (let ((x1 (+ bx 10))
+              (y1 (+ by 10))
+              (x2 (+ bx 25))
+              (y2 (+ by 15)))
+          ;; First entry anchors tooltip and marks redraw
+          (process-event win :motion (list x1 y1))
+          (is (eq btn (bm:active-tooltip-morph world)))
+          (is (equal (cons x1 y1) (bm::tooltip-position hand)))
+
+          ;; Clear redraw flag, then move within the same button
+          (bm:clear-needs-redraw world)
+          (process-event win :motion (list x2 y2))
+          (is (equal (cons x1 y1) (bm::tooltip-position hand)))
+          (is-false (bm:world-needs-redraw-p world)))))))

@@ -139,21 +139,20 @@
       ((:motion :motion-enter)
        (destructuring-bind ((x y)) args
          (let* ((w (current-world))
-                (hand (and w (active-hand w)))
-                (had-tooltip (and w (active-tooltip-morph w))))
-           (when hand
-             (setf (hover-position hand) (cons x y)))
-           (let ((drag-changed (update-text-drag-selection x))
-                 (hover-changed (and w
-                                     (process-mouse-over (the-handler)
-                                                         (morphs-at w x y)))))
-             (when (or drag-changed hover-changed had-tooltip (and w (active-tooltip-morph w)))
-               (mark-needs-redraw)
-               (setf changed-p t))))))
+                (drag-changed (update-text-drag-selection x))
+                (hover-changed (and w
+                                    (process-mouse-over (the-handler)
+                                                        (morphs-at w x y))))
+                (tooltip-changed (and w (update-tooltip-anchor w x y))))
+           (when (or drag-changed hover-changed tooltip-changed)
+             (mark-needs-redraw)
+             (setf changed-p t)))))
       (:motion-leave
-       (when (process-mouse-over (the-handler) nil)
-         (mark-needs-redraw)
-         (setf changed-p t))
+       (let ((w (current-world)))
+         (when (or (process-mouse-over (the-handler) nil)
+                   (clear-tooltip-anchor w))
+           (mark-needs-redraw)
+           (setf changed-p t)))
        (gui-app:mouse-motion-leave))
       (:pressed
        (dispatch-mouse-button event args)
