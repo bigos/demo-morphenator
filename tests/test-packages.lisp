@@ -6,8 +6,4 @@
   (:local-nicknames (#:bm #:basic-morphenator)
                     (#:dm #:demo-morphenator))
   (:export #:run!
-           #:demo-morphenator-suite)
-  (:import-from #:demo-morphenator
-                #:process-event
-                #:main
-                #:*scene*))
+           #:demo-morphenator-suite))

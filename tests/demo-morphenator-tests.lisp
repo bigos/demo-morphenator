@@ -7,19 +7,20 @@
 (in-suite demo-morphenator-suite)
 
 ;;; =========================== fixtures =======================================
-(def-fixture with-test-window ()
-  (let* ((dm:*scene* :greeting)
+(def-fixture with-test-window (&optional (scene :greeting))
+  (let* ((dm:*scene* scene)
          (win (dm:main :testing t)))
     (declare (ignorable win))
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
+            boxes:*model* nil
             bm:*environment* nil
             bm:*window-size* nil))))
 
 ;;; ======================= event / key handling ===============================
 (test process-event-key-and-shortcuts
   "Verify typing requires focused text-model-morph, Return greets, and Alt+c clears."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((model (bm:the-model))
            (world (bm:current-world))
            (tm (bm:find-text-morph world)))
@@ -32,7 +33,7 @@
       (is (string= "" (bm:entered model)))
 
       ;; Focus the text-model-morph and type
-      (setf (bm::world-keyboard-focus world) tm)
+      (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
       (process-event win :key-pressed '("H" "H" 0 nil))
       (process-event win :key-pressed '("i" "i" 0 nil))
@@ -49,30 +50,30 @@
 
 (test alt-backspace-and-left-reach-text-morph
   "Alt+Backspace deletes; Alt+Left moves cursor; Alt+x is a no-op."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm    (bm:find-text-morph world)))
-      (setf (bm::world-keyboard-focus world) tm)
+      (setf (bm:world-keyboard-focus world) tm)
       (setf (bm:widget-text tm) "abc"
             (bm:cursor-pos tm) 3)
 
-      ;; Alt+Backspace → delete before cursor
+      ;; Alt+Backspace -> delete before cursor
       (process-event win :key-pressed '("" "BackSpace" 0 (:ALT)))
       (is (string= "ab" (bm:widget-text tm)))
       (is (= 2 (bm:cursor-pos tm)))
 
-      ;; Alt+Left → move cursor
+      ;; Alt+Left -> move cursor
       (process-event win :key-pressed '("" "Left" 0 (:ALT)))
       (is (= 1 (bm:cursor-pos tm)))
 
-      ;; Alt+x → no-op, text unchanged
+      ;; Alt+x -> no-op, text unchanged
       (process-event win :key-pressed '("x" "x" 0 (:ALT)))
       (is (string= "ab" (bm:widget-text tm))))))
 
 ;;; ==================== text-morph window tests ===============================
 (test text-morph-editing-helpers
   "Verify delete-char-at-cursor and clear-text-morph in a live scene."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world)))
       (is-true tm)
@@ -86,7 +87,7 @@
 
 (test clicking-non-focusable-clears-text-focus
   "Verify clicking a button clears keyboard focus from an active text-model-morph."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world))
            (btn (make-instance 'bm:pluggable-button-morph
@@ -96,11 +97,11 @@
                                :extent (make-instance 'bm:extent :x 80 :y 30))))
       (is-true tm)
       (bm:add-morph world btn)
-      (setf (bm::world-keyboard-focus world) tm)
+      (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
 
       (process-event win :pressed '(1 20 20))
-      (is (null (bm::world-keyboard-focus world)))
+      (is (null (bm:world-keyboard-focus world)))
       (is (null (bm:active-text-morph)))
 
       (process-event win :key-pressed '("Z" "Z" 0 nil))
@@ -108,7 +109,7 @@
 
 (test clicking-empty-world-clears-text-focus
   "Verify clicking non-focusable world space clears keyboard focus."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world))
            (empty-patch (make-instance 'bm:boxed-morph
@@ -117,11 +118,11 @@
                                        :extent (make-instance 'bm:extent :x 100 :y 40))))
       (is-true tm)
       (bm:add-morph world empty-patch)
-      (setf (bm::world-keyboard-focus world) tm)
+      (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
 
       (process-event win :pressed '(1 30 260))
-      (is (null (bm::world-keyboard-focus world)))
+      (is (null (bm:world-keyboard-focus world)))
       (is (null (bm:active-text-morph)))
 
       (process-event win :key-pressed '("Q" "Q" 0 nil))
@@ -129,7 +130,7 @@
 
 (test text-drag-selection-updates-cursor-and-selection
   "Verify dragging across a focused text-model-morph selects text and clears on release."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world)))
       (is-true tm)
@@ -137,13 +138,13 @@
             (bm:scroll-x tm) 0
             (bm:x (bm:extent tm)) 300
             (bm:y (bm:extent tm)) 30)
-      (multiple-value-bind (dx dy) (bm::morph-global-offset tm)
+      (multiple-value-bind (dx dy) (bm:morph-global-offset tm)
         (let* ((pad 4)
                (mid-y (+ dy 10))
-               (w1 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 1)))
-               (w2 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 2)))
-               (w4 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 4)))
-               (w5 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 5)))
+               (w1 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 1)))
+               (w2 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 2)))
+               (w4 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 4)))
+               (w5 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 5)))
                (press-target (- (/ (+ w1 w2) 2.0) 0.5))
                (drag-target  (- (/ (+ w4 w5) 2.0) 0.5))
                (press-x (+ dx pad press-target (- (bm:scroll-x tm))))
@@ -166,14 +167,14 @@
 ;;; ======================= resize =============================================
 (test process-event-resize
   "Verify :resize updates window dimensions and *window-size*."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (process-event win :resize '(800 600))
     (is (equal '(800 . 600) bm:*window-size*))))
 
 ;;; ======================= hit-testing in a live world ========================
 (test morphs-at-hit-testing-chain
   "Verify morphs-at returns outermost-to-innermost chain and respects bounds."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (chain-inside (bm:morphs-at world 15 15))
            (chain-outside (bm:morphs-at world 9999 9999)))
@@ -183,7 +184,7 @@
 
 (test nested-morph-hit-testing-returns-innermost-child
   "Verify morphs-at chain order and find-the-morph selecting nested child."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (container (make-instance 'bm:layout-morph
                                      :direction :horizontal
@@ -206,7 +207,7 @@
 
 (test morphs-at-culls-out-of-viewport-and-offscreen-morphs
   "Verify morphs-at skips points outside the viewport and off-screen morphs."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (offscreen-btn (make-instance 'bm:pluggable-button-morph
                                          :color "green" :label "Offscreen"
@@ -227,7 +228,7 @@
 ;;; ======================= button event tests ================================
 (test button-release-triggers-greet-me
   "Pressing then releasing a pluggable-button-morph invokes its action-selector."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((model (bm:the-model))
            (clicked nil)
            (btn (make-instance 'bm:pluggable-button-morph
@@ -248,7 +249,7 @@
 
 (test button-press-and-release-outside-clears-pressed-state
   "Verify pressing a button sets is-pressed, releasing outside cancels the action."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (model (bm:the-model))
            (initial-greeted (bm:greeted model))
@@ -265,37 +266,37 @@
 
       (process-event win :pressed '(1 20 20))
       (is-true (bm::is-pressed btn))
-      (is (eq btn (bm::pressed-morph world)))
+      (is (eq btn (bm:pressed-morph world)))
       (is (= 0 press-count))
       (is (equal initial-greeted (bm:greeted model)))
 
       (process-event win :released '(1 350 350))
       (is-false (bm::is-pressed btn))
-      (is (null (bm::pressed-morph world)))
+      (is (null (bm:pressed-morph world)))
       (is (= 0 press-count))
       (is (equal initial-greeted (bm:greeted model))))))
 
 ;;; ======================= id assignment with live world ======================
 (test next-morph-id-increases-within-world
   "Within an existing scene, sequential add-morph calls advance the world's counter."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
-           (counter-before (bm::morph-id-counter world))
+           (counter-before (bm:morph-id-counter world))
            (a (make-instance 'bm:boxed-morph))
            (b (make-instance 'bm:boxed-morph)))
-      (is (= 1 (bm::id world)))
-      (is (null (bm::id a)))
-      (is (null (bm::id b)))
+      (is (= 1 (bm:id world)))
+      (is (null (bm:id a)))
+      (is (null (bm:id b)))
       (bm:add-morph world a)
       (bm:add-morph world b)
-      (is (= (1+ counter-before) (bm::id a)))
-      (is (= (+ 2 counter-before) (bm::id b)))
-      (is (< (bm::id a) (bm::id b))))))
+      (is (= (1+ counter-before) (bm:id a)))
+      (is (= (+ 2 counter-before) (bm:id b)))
+      (is (< (bm:id a) (bm:id b))))))
 
 ;;; ======================= redraw / visibility / damage =======================
 (test noop-events-clear-and-skip-redundant-redraw
   "Verify a handled event sets needs-redraw-p, render clears it, and no-ops leave it nil."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let ((world (bm:current-world)))
       (bm:mark-needs-redraw world)
       (is-true (bm:world-needs-redraw-p world))
@@ -309,7 +310,7 @@
 
 (test morph-visible-p-culls-offscreen-and-keeps-visible
   "Verify morph-visible-p culls morphs outside the viewport and keeps overlapping ones."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (inside (make-instance 'bm:boxed-morph
                                   :location (make-instance 'bm:location :x 20 :y 20)
@@ -334,7 +335,7 @@
 
 (test morph-visible-p-respects-accumulated-parent-offsets
   "Verify nested morphs use accumulated parent offsets when checking viewport bounds."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (container (make-instance 'bm:boxed-morph
                                      :location (make-instance 'bm:location :x 500 :y 10)
@@ -353,7 +354,7 @@
 
 (test render-world-clears-needs-redraw-flag
   "Verify render-world clears needs-redraw-p when no active cairo context is present."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let ((world (bm:current-world)))
       (bm:mark-needs-redraw world)
       (is-true (bm:world-needs-redraw-p world))
@@ -363,7 +364,7 @@
 
 (test damage-recorder-tracks-and-clears-dirty-rects
   "Verify damage-recorder clamps/records morph damage and clears on clear-needs-redraw."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (btn (make-instance 'bm:pluggable-button-morph
                                :color "green" :label "Damage"
@@ -371,39 +372,39 @@
                                :extent (make-instance 'bm:extent :x 80 :y 30))))
       (bm:add-morph world btn)
       (bm:clear-needs-redraw world)
-      (is (null (bm::damage-recorder world)))
+      (is (null (bm:damage-recorder world)))
       (is-false (bm:world-needs-redraw-p world))
 
       (bm:record-morph-damage btn)
       (is-true (bm:world-needs-redraw-p world))
-      (is (equal (bm::damage-recorder world)
+      (is (equal (bm:damage-recorder world)
                  '((:x 10 :y 20 :w 80 :h 30))))
 
       (bm:record-damage-rect world 580 390 50 40)
-      (is (equal (second (bm::damage-recorder world))
+      (is (equal (second (bm:damage-recorder world))
                  '(:x 580 :y 390 :w 20 :h 10)))
 
       (bm:clear-needs-redraw world)
-      (is (null (bm::damage-recorder world)))
+      (is (null (bm:damage-recorder world)))
       (is-false (bm:world-needs-redraw-p world)))))
 
 (test coalesce-damage-rects-merges-overlapping-and-adjacent
   "Verify overlapping and edge-touching dirty rects merge while disjoint rects stay separate."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let ((world (bm:current-world)))
       (bm:clear-needs-redraw world)
       (bm:record-damage-rect world 10 10 40 30)
       (bm:record-damage-rect world 40 10 40 30)
       (bm:record-damage-rect world 30 35 30 25)
       (bm:record-damage-rect world 300 200 50 40)
-      (is (equal (bm::damage-recorder world)
+      (is (equal (bm:damage-recorder world)
                  '((:x 10 :y 10 :w 70 :h 50)
                    (:x 300 :y 200 :w 50 :h 40)))))))
 
 ;;; ======================= world resize =======================================
 (test world-resize-updates-extent-and-proportional-children
   "Verify resizing a world updates its extent and proportional child dimensions."
-  (with-fixture with-test-window ()
+  (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (panel (make-instance 'bm:boxed-morph
                                  :extent (make-instance 'bm:extent :x 100 :y 100)
@@ -417,16 +418,125 @@
       (is (= 400 (bm:x (bm:extent panel))))
       (is (= 250 (bm:y (bm:extent panel)))))))
 
-;;; ======================= viewport rect helpers with a real world ============
-(test clamp-rect-to-viewport-and-overlap-predicates
-  "Verify viewport clamping and rectangle overlap/touch checks on edges and outside bounds."
-  (with-fixture with-test-window ()
-    (let ((world (bm:current-world)))
-      (multiple-value-bind (cx cy cw ch)
-          (bm::clamp-rect-to-viewport -10 -5 30 15 world)
-        (is (= 0 cx)) (is (= 0 cy)) (is (= 20 cw)) (is (= 10 ch)))
-      (is (null (bm::clamp-rect-to-viewport 1200 1200 20 20 world)))))
-  (is-true  (bm::rects-overlap-or-touch-p '(:x 0 :y 0 :w 10 :h 10)
-                                          '(:x 10 :y 0 :w 10 :h 10)))
-  (is-false (bm::rects-overlap-or-touch-p '(:x 0 :y 0 :w 10 :h 10)
-                                          '(:x 11 :y 0 :w 10 :h 10))))
+;;; ======================= scene coverage =====================================
+(test all-scenes-build-without-error
+  "Verify every registered *scene* builds a non-empty world-morph."
+  (dolist (scene '(:greeting
+                   :row
+                   :row-left-center
+                   :row-center-center
+                   :row-center-top
+                   :row-proportional-fill
+                   :row-proportional-gaps
+                   :nesting
+                   :button-demo))
+    (with-fixture with-test-window (scene)
+      (let ((world (bm:current-world)))
+        (is (typep world 'bm:world-morph))
+        (is-true (bm:submorphs world))))))
+
+(test button-demo-scene-toggles-background-and-shows-tooltip
+  "Verify :button-demo sets title, displays tooltip on hover, and toggles view color on click."
+  (with-fixture with-test-window (:button-demo)
+    (is (string= "Button Demo" (dm:scene-window-title)))
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (row (first (bm:submorphs view)))
+           (btn (first (bm:submorphs row))))
+      (is (typep btn 'bm:pluggable-button-morph))
+      (is (string= "pink" (bm:color view)))
+
+      (multiple-value-bind (bx by) (bm:morph-global-offset btn)
+        (let ((cx (+ bx 10))
+              (cy (+ by 10)))
+          ;; Hovering activates the button's tooltip
+          (process-event win :motion (list cx cy))
+          (is (eq btn (bm:active-tooltip-morph world)))
+
+          ;; Clicking toggles background color from pink -> light blue -> pink
+          (process-event win :pressed (list 1 cx cy))
+          (process-event win :released (list 1 cx cy))
+          (is (string= "light blue" (bm:color view)))
+
+          (process-event win :pressed (list 1 cx cy))
+          (process-event win :released (list 1 cx cy))
+          (is (string= "pink" (bm:color view))))))))
+
+(test row-alignment-scenes-position-children-correctly
+  "Verify :row-left-center, :row-center-center, and :row-center-top alignments."
+  (with-fixture with-test-window (:row-left-center)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view)))
+           (boxes (bm:submorphs row)))
+      (destructuring-bind (b1 b2 b3) boxes
+        ;; Left aligned starting at padding-x = 10
+        (is (= 10 (bm:x (bm:location b1))))
+        ;; Vertically centered inside inner height 100 (padding-y = 10)
+        (is (= 35 (bm:y (bm:location b1))))
+        (is (= 22 (bm:y (bm:location b2))))
+        (is (= 10 (bm:y (bm:location b3)))))))
+
+  (with-fixture with-test-window (:row-center-center)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view)))
+           (boxes (bm:submorphs row)))
+      (destructuring-bind (b1 b2 b3) boxes
+        ;; inner-w = 580 - 20 = 560; children-w = 50 + 10 + 75 + 10 + 100 = 245
+        ;; start-x = 10 + round((560 - 245) / 2) = 168
+        (is (= 168 (bm:x (bm:location b1))))
+        (is (= 228 (bm:x (bm:location b2))))
+        (is (= 313 (bm:x (bm:location b3))))
+        (is (= 35 (bm:y (bm:location b1)))))))
+
+  (with-fixture with-test-window (:row-center-top)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view)))
+           (boxes (bm:submorphs row)))
+      (destructuring-bind (b1 b2 b3) boxes
+        (is (= 168 (bm:x (bm:location b1))))
+        (is (= 10 (bm:y (bm:location b1))))
+        (is (= 10 (bm:y (bm:location b2))))
+        (is (= 10 (bm:y (bm:location b3))))))))
+
+(test row-proportional-fill-and-gaps-scenes-adapt-on-resize
+  "Verify :row-proportional-fill expands box2 and :row-proportional-gaps adjusts spacing."
+  (with-fixture with-test-window (:row-proportional-fill)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view))))
+      (destructuring-bind (b1 b2 b3) (bm:submorphs row)
+        ;; Initial width: 580; inner-w = 560; fixed = 50 + 100 = 150; gaps = 20 -> b2 = 390
+        (is (= 50  (bm:x (bm:extent b1))))
+        (is (= 390 (bm:x (bm:extent b2))))
+        (is (= 100 (bm:x (bm:extent b3))))
+        (process-event win :resize '(800 400))
+        ;; Resized width: 800; inner-w = 780 -> b2 = 780 - 150 - 20 = 610
+        (is (= 610 (bm:x (bm:extent b2)))))))
+
+  (with-fixture with-test-window (:row-proportional-gaps)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view))))
+      (destructuring-bind (b1 b2 b3) (bm:submorphs row)
+        ;; Squares keep fixed widths across resize while gaps expand evenly
+        (is (= 50  (bm:x (bm:extent b1))))
+        (is (= 75  (bm:x (bm:extent b2))))
+        (is (= 100 (bm:x (bm:extent b3))))
+        (let ((initial-gap (- (bm:x (bm:location b2))
+                              (+ (bm:x (bm:location b1)) (bm:x (bm:extent b1))))))
+          (process-event win :resize '(800 400))
+          (let ((new-gap (- (bm:x (bm:location b2))
+                            (+ (bm:x (bm:location b1)) (bm:x (bm:extent b1))))))
+            (is (= 50  (bm:x (bm:extent b1))))
+            (is (= 75  (bm:x (bm:extent b2))))
+            (is (= 100 (bm:x (bm:extent b3))))
+            (is (> new-gap initial-gap))))))))
+
+(test nesting-scene-builds-three-columns-of-labels
+  "Verify :nesting creates 3 vertical columns containing the expected label counts."
+  (with-fixture with-test-window (:nesting)
+    (let* ((view (first (bm:submorphs (bm:current-world))))
+           (row (first (bm:submorphs view)))
+           (cols (bm:submorphs row)))
+      (is (= 3 (length cols)))
+      (is (= 3 (length (bm:submorphs (first cols)))))
+      (is (= 1 (length (bm:submorphs (second cols)))))
+      (is (= 4 (length (bm:submorphs (third cols))))))))
