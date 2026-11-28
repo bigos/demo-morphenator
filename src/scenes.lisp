@@ -9,7 +9,7 @@
   world)
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :button-demo
+(defparameter *scene* :greeting
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, or :button-demo.")
@@ -34,6 +34,8 @@
          (view (make-instance 'layout-morph
                               :color "pink"
                               :direction :vertical
+                              :padding-x 10
+                              :padding-y 10
                               :separation 10
                               :extent (make-instance 'extent :x 600 :y 400)
                               :layout-spec (make-layout-spec :proportional-width 1.0
@@ -41,7 +43,9 @@
          (row (make-instance 'layout-morph
                              :color "orange"
                              :direction :horizontal
-                             :extent (make-instance 'extent :x 600 :y 30)
+                             :separation 8
+                             :padding-x 6
+                             :extent (make-instance 'extent :x 580 :y 30)
                              :layout-spec (make-layout-spec :proportional-width 1.0
                                                             :fixed-height 30)))
          (label (make-instance 'label-morph
