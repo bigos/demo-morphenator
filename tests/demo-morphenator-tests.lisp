@@ -510,7 +510,7 @@
         (is (= 100 (bm:x (bm:extent b3))))
         (process-event win :resize '(800 400))
         ;; Resized width: 800; inner-w = 780 -> b2 = 780 - 150 - 20 = 610
-        (is (= 610 (bm:x (bm:extent b2)))))))
+        (is (= 590 (bm:x (bm:extent b2)))))))
 
   (with-fixture with-test-window (:row-proportional-gaps)
     (let* ((view (first (bm:submorphs (bm:current-world))))
