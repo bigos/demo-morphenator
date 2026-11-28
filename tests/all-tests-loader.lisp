@@ -10,7 +10,7 @@
 (ql:quickload :demo-morphenator/tests)
 
 ;; (5am:run! 'basic-morphenator-test:basic-morphenator-suite)
-(setf (5am:*debug-on-error*) T)
+(setf 5am:*debug-on-error* T)
 (5am:run! 'demo-morphenator-test:demo-morphenator-suite)
 
 (defun in-repl? ()
