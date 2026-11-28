@@ -34,6 +34,7 @@
          (view (make-instance 'layout-morph
                               :color "pink"
                               :direction :vertical
+                              :h-align :center
                               :padding-x 10
                               :padding-y 10
                               :separation 10
@@ -49,7 +50,7 @@
                              :layout-spec (make-layout-spec :proportional-width 1.0
                                                             :fixed-height 30)))
          (label (make-instance 'label-morph
-                               :color nil
+                               :color "blue"
                                :font '(:family "Ubuntu Mono" :size 15 :color "black")
                                :layout-spec (make-layout-spec :fixed-width 80)
                                :contents "Name:"))
