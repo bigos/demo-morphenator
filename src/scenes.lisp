@@ -9,7 +9,7 @@
   world)
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :greeting
+(defparameter *scene* :menu-demo
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, or :button-demo.")
@@ -26,7 +26,8 @@
     (:row-proportional-fill (build-row-proportional-fill-scene model))
     (:row-proportional-gaps (build-row-proportional-gaps-scene model))
     (:nesting               (build-nesting-scene model))
-    (:button-demo           (build-button-demo-scene model))))
+    (:button-demo           (build-button-demo-scene model))
+    (:menu-demo             (build-menu-demo-scene model))))
 
 ;;; https://drcuis.github.io/DesignGUI/Quick-Start.html
 (defun build-greeting-scene (model)
@@ -51,7 +52,7 @@
                                                             :fixed-height 30)))
          (label (make-instance 'label-morph
                                :color "blue"
-                               :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                               :font '(:family "Ubuntu Mono" :size 15 :color "white")
                                :layout-spec (make-layout-spec :fixed-width 80)
                                :contents "Name:"))
          (input (make-instance 'text-model-morph
@@ -274,4 +275,67 @@
 
 ;;; ----------------------- menu demo ------------------------------------------
 ;; see https://drcuis.github.io/DesignGUI/Menu.html
-;;; TODO create a scene as in Figure 4.2: A pop up menu to inform
+;; see https://drcuis.github.io/DesignGUI/Menu.html (Figure 4.2: A pop up menu to inform)
+(defun make-demo-popup-menu (world status-label)
+  (let ((menu (make-instance 'menu-morph)))
+    (flet ((choose (msg)
+             (setf (contents status-label) msg)
+             (refresh-world-labels world)
+             (record-morph-damage world)))
+      (add-menu-title menu "Choices")
+      (add-menu-item menu "Inform"
+                     (lambda () (choose "Selected: Inform"))
+                     :tooltip "Show an informational choice")
+      (add-menu-item menu "Confirm"
+                     (lambda () (choose "Selected: Confirm"))
+                     :tooltip "Confirm the current choice")
+      (add-menu-line menu)
+      (add-menu-item menu "Reset"
+                     (lambda () (choose "Choose an item from the menu"))
+                     :tooltip "Reset status message"))
+    menu))
+
+(defun build-menu-demo-scene (model)
+  (declare (ignore model))
+  (let* ((world (make-instance 'world-morph))
+         (view (make-instance 'layout-morph
+                              :color "pink"
+                              :direction :vertical
+                              :padding-x 10
+                              :padding-y 10
+                              :separation 12
+                              :extent (make-instance 'extent :x 600 :y 400)
+                              :layout-spec (make-layout-spec :proportional-width 1.0
+                                                             :proportional-height 1.0)))
+         (toolbar (make-instance 'layout-morph
+                                 :color "orange"
+                                 :direction :horizontal
+                                 :padding-x 10
+                                 :padding-y 8
+                                 :separation 10
+                                 :extent (make-instance 'extent :x 580 :y 46)
+                                 :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                :fixed-height 46)))
+         (status-label (make-instance 'label-morph
+                                      :color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :contents "Choose an item from the menu"))
+         (open-btn (make-instance 'pluggable-button-morph
+                                  :color "green"
+                                  :mouse-over-color "lime"
+                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                  :extent (make-instance 'extent :x 130 :y 30)
+                                  :label "Open Menu"
+                                  :tooltip "Pop up the menu"
+                                  :action-selector (lambda ()
+                                                     (let ((m (make-demo-popup-menu world status-label)))
+                                                       (pop-up-in-world m world 210 120))))))
+    (set-layout-alignment view :horizontal :center)
+    (with-deferred-layout ()
+      (add-morph world view)
+      (add-morph view toolbar)
+      (add-morph toolbar open-btn)
+      (add-morph view status-label))
+    (refresh-world-labels world)
+    (pop-up-in-world (make-demo-popup-menu world status-label) world 210 120)
+    world))

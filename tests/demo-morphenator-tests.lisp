@@ -540,3 +540,35 @@
       (is (= 3 (length (bm:submorphs (first cols)))))
       (is (= 1 (length (bm:submorphs (second cols)))))
       (is (= 4 (length (bm:submorphs (third cols))))))))
+
+;;; Figure 4.2
+
+(test menu-demo-scene-selects-item-dismisses-and-reopens
+  "Verify :menu-demo opens with a pop-up menu, updates status on click, and reopens via button."
+  (with-fixture with-test-window (:menu-demo)
+    (let* ((world (bm:current-world))
+           (menus (bm:active-menus world)))
+      (is (= 1 (length menus)))
+      (let* ((menu (first menus))
+             (items (remove-if-not (lambda (m) (typep m 'bm:menu-item-morph))
+                                   (bm:submorphs menu)))
+             (inform-item (find "Inform" items :key #'bm:label :test #'string=))
+             (view (first (bm:submorphs world)))
+             (status-label (second (bm:submorphs view)))
+             (toolbar (first (bm:submorphs view)))
+             (open-btn (first (bm:submorphs toolbar))))
+        (is-true inform-item)
+        (is (string= "Choose an item from the menu" (bm:contents status-label)))
+
+        ;; Click "Inform" inside the pop-up menu
+        (multiple-value-bind (ix iy) (bm:morph-global-offset inform-item)
+          (process-event win :pressed (list 1 (+ ix 6) (+ iy 6)))
+          (process-event win :released (list 1 (+ ix 6) (+ iy 6))))
+        (is (string= "Selected: Inform" (bm:contents status-label)))
+        (is (null (bm:active-menus world)))
+
+        ;; Click "Open Menu" button to pop the menu back up
+        (multiple-value-bind (bx by) (bm:morph-global-offset open-btn)
+          (process-event win :pressed (list 1 (+ bx 10) (+ by 10)))
+          (process-event win :released (list 1 (+ bx 10) (+ by 10))))
+        (is (= 1 (length (bm:active-menus world))))))))
