@@ -1,11 +1,8 @@
 (defsystem "demo-morphenator"
   :version "0.0.1"
   :author "https://github.com/bigos"
-  :license "PUBLIC DOMAIN"
-  :depends-on (#:basic-morphenator
-               #:clops-gui
-               #:cl-gtk4 #:cl-gdk4 #:cl-glib #:cl-cairo2
-               #:defclass-std)
+  :license "Unlicense"
+  :depends-on (#:basic-morphenator)
   :pathname "src/"
   :serial T
   :components ((:file "packages")
