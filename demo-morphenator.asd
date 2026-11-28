@@ -3,9 +3,9 @@
   :author "https://github.com/bigos"
   :license "PUBLIC DOMAIN"
   :depends-on (#:basic-morphenator
-               #:clops-gui #:sycamore
+               #:clops-gui
                #:cl-gtk4 #:cl-gdk4 #:cl-glib #:cl-cairo2
-               #:defclass-std #:boxes)
+               #:defclass-std)
   :pathname "src/"
   :serial T
   :components ((:file "packages")
