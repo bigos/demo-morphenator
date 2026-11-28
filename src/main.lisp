@@ -1,6 +1,6 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
 
-(in-package #:basic-morphenator)
+(in-package #:demo-morphenator)
 
 (defun handle-alt-shortcut (entered model text-morph)
   "Run a registered ALT shortcut for ENTERED. Return T if handled, NIL otherwise."
