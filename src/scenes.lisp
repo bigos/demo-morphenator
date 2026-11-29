@@ -375,9 +375,3 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
           (add-morph panel cb-b)
           (add-morph panel cb-c)
           (add-morph view status-label))))))
-;; ```[cite: 6]
-
-;; ### Verification
-;; 1. Reload `scenes.lisp` and uncomment the status/click assertions in `checkbox-demo-scene-toggles-options-and-updates-status` inside `demo-morphenator-tests.lisp`[cite: 2, 6].
-;; 2. Run `(asdf:test-system :demo-morphenator)` in SBCL[cite: 1].
-;; 3. **Expected result:** All checks in `DEMO-MORPHENATOR-SUITE` pass with `0` failures, including `(bm:contents status-label)` returning `"Selected: Tooltips"` initially and `"Selected: Grid, Tooltips"` after clicking `cb-a`[cite: 2, 6].
