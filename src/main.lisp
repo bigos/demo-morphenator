@@ -147,7 +147,8 @@
                 (tooltip-changed (and w (update-tooltip-anchor w x y))))
            (when (or drag-changed hover-changed tooltip-changed)
              (mark-needs-redraw)
-             (setf changed-p t)))))
+             (setf changed-p t))))
+       (bm::dump-morph-hover-state (bm:current-world) :label "after-motion"))
       (:motion-leave
        (let ((w (current-world)))
          (when (or (process-mouse-over (the-handler) nil)
