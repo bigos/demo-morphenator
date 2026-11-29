@@ -1,9 +1,3 @@
-;;; all rests loader
-
-;;; in this folder, run with:
-;; cd ~/Programming/Lisp/basic-morphenator/tests/
-;; sbcl --load ./all-tests-loader.lisp
-
 ;;; all-tests-loader.lisp
 (ql:quickload '(:basic-morphenator/tests :demo-morphenator/tests))
 
