@@ -324,50 +324,60 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
   (let ((opt-a nil)
         (opt-b t)
         (opt-c nil))
-    (with-scene-world (world view :h-align :center :separation 12)
-      (let* ((panel (make-instance 'layout-morph
-                                   :color "orange"
-                                   :direction :vertical
-                                   :h-align :left
-                                   :padding-x 14
-                                   :padding-y 12
-                                   :separation 10
-                                   :extent (make-instance 'extent :x 320 :y 130)))
-             (status-label (make-instance 'label-morph
-                                          :color "yellow"
-                                          :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                          :contents (lambda ()
-                                                      (format nil "Selected: ~{~A~^, ~}"
-                                                              (or (append (when opt-a '("Grid"))
-                                                                          (when opt-b '("Tooltips"))
-                                                                          (when opt-c '("Auto-save")))
-                                                                  '("None"))))))
-             (cb-a (make-instance 'checkbox-morph
-                                  :label "Show Grid"
-                                  :tooltip "Toggle grid overlay"
-                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                  :state-selector (lambda () opt-a)
-                                  :action-selector (lambda ()
-                                                     (setf opt-a (not opt-a))
-                                                     (refresh-world-labels world))))
-             (cb-b (make-instance 'checkbox-morph
-                                  :label "Enable Tooltips"
-                                  :tooltip "Toggle hover tooltips"
-                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                  :state-selector (lambda () opt-b)
-                                  :action-selector (lambda ()
-                                                     (setf opt-b (not opt-b))
-                                                     (refresh-world-labels world))))
-             (cb-c (make-instance 'checkbox-morph
-                                  :label "Auto-save"
-                                  :tooltip "Toggle automatic saving"
-                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                  :state-selector (lambda () opt-c)
-                                  :action-selector (lambda ()
-                                                     (setf opt-c (not opt-c))
-                                                     (refresh-world-labels world)))))
-        (add-morph view panel)
-        (add-morph panel cb-a)
-        (add-morph panel cb-b)
-        (add-morph panel cb-c)
-        (add-morph view status-label)))))
+    (flet ((selected-text ()
+             (format nil "Selected: ~{~A~^, ~}"
+                     (or (append (when opt-a '("Grid"))
+                                 (when opt-b '("Tooltips"))
+                                 (when opt-c '("Auto-save")))
+                         '("None")))))
+      (with-scene-world (world view :h-align :center :separation 12)
+        (let* ((panel (make-instance 'layout-morph
+                                     :color "orange"
+                                     :direction :vertical
+                                     :h-align :left
+                                     :padding-x 14
+                                     :padding-y 12
+                                     :separation 10
+                                     :extent (make-instance 'extent :x 320 :y 130)))
+               (status-label (make-instance 'label-morph
+                                            :color "yellow"
+                                            :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                            :contents (selected-text)))
+               (update-status (lambda ()
+                                (setf (contents status-label) (selected-text))
+                                (refresh-world-labels world)))
+               (cb-a (make-instance 'checkbox-morph
+                                    :label "Show Grid"
+                                    :tooltip "Toggle grid overlay"
+                                    :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                    :state-selector (lambda () opt-a)
+                                    :action-selector (lambda ()
+                                                       (setf opt-a (not opt-a))
+                                                       (funcall update-status))))
+               (cb-b (make-instance 'checkbox-morph
+                                    :label "Enable Tooltips"
+                                    :tooltip "Toggle hover tooltips"
+                                    :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                    :state-selector (lambda () opt-b)
+                                    :action-selector (lambda ()
+                                                       (setf opt-b (not opt-b))
+                                                       (funcall update-status))))
+               (cb-c (make-instance 'checkbox-morph
+                                    :label "Auto-save"
+                                    :tooltip "Toggle automatic saving"
+                                    :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                    :state-selector (lambda () opt-c)
+                                    :action-selector (lambda ()
+                                                       (setf opt-c (not opt-c))
+                                                       (funcall update-status)))))
+          (add-morph view panel)
+          (add-morph panel cb-a)
+          (add-morph panel cb-b)
+          (add-morph panel cb-c)
+          (add-morph view status-label))))))
+;; ```[cite: 6]
+
+;; ### Verification
+;; 1. Reload `scenes.lisp` and uncomment the status/click assertions in `checkbox-demo-scene-toggles-options-and-updates-status` inside `demo-morphenator-tests.lisp`[cite: 2, 6].
+;; 2. Run `(asdf:test-system :demo-morphenator)` in SBCL[cite: 1].
+;; 3. **Expected result:** All checks in `DEMO-MORPHENATOR-SUITE` pass with `0` failures, including `(bm:contents status-label)` returning `"Selected: Tooltips"` initially and `"Selected: Grid, Tooltips"` after clicking `cb-a`[cite: 2, 6].
