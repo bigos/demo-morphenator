@@ -596,3 +596,4 @@
           (process-event win :motion (list x2 y2))
           (is (equal (cons x1 y1) (bm::tooltip-position hand)))
           (is-false (bm:world-needs-redraw-p world)))))))
+;;; hmm
