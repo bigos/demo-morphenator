@@ -30,7 +30,7 @@
       ;; Unfocused typing should not mutate the text morph or model
       (process-event win :key-pressed '("X" "X" 0 nil))
       (is (string= "" (bm:widget-text tm)))
-      (is (string= "" (bm:entered model)))
+      (is (string= "" (dm:entered model)))
 
       ;; Focus the text-model-morph and type
       (setf (bm:world-keyboard-focus world) tm)
@@ -41,11 +41,11 @@
 
       ;; Trigger greeting via Return
       (process-event win :key-pressed '("" "Return" 0 nil))
-      (is (string= "Hi" (bm:greeted model)))
+      (is (string= "Hi" (dm:greeted model)))
 
       ;; Clear via Alt+c
       (process-event win :key-pressed '("c" "c" 0 (:ALT)))
-      (is (string= "" (bm:greeted model)))
+      (is (string= "" (dm:greeted model)))
       (is (string= "" (bm:widget-text tm))))))
 
 (test alt-backspace-and-left-reach-text-morph
@@ -238,21 +238,21 @@
                                :location (make-instance 'bm:location :x 0 :y 0)
                                :action-selector (lambda ()
                                                   (setf clicked t)
-                                                  (bm:greet-me model)))))
+                                                  (dm:greet-me model)))))
       (bm:add-morph (bm:current-world) btn)
-      (setf (bm:entered model) "Ada")
+      (setf (dm:entered model) "Ada")
       (bm:handle-event-mouse-button btn :pressed 1 10 10)
       (is-false clicked)
       (bm:handle-event-mouse-button btn :released 1 10 10)
       (is-true clicked)
-      (is (string= "Ada" (bm:greeted model))))))
+      (is (string= "Ada" (dm:greeted model))))))
 
 (test button-press-and-release-outside-clears-pressed-state
   "Verify pressing a button sets is-pressed, releasing outside cancels the action."
   (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (model (bm:the-model))
-           (initial-greeted (bm:greeted model))
+           (initial-greeted (dm:greeted model))
            (press-count 0)
            (btn (make-instance 'bm:pluggable-button-morph
                                :color "green" :label "Click"
@@ -260,21 +260,21 @@
                                :extent (make-instance 'bm:extent :x 80 :y 30)
                                :action-selector (lambda ()
                                                   (incf press-count)
-                                                  (bm:greet-me model)))))
+                                                  (dm:greet-me model)))))
       (bm:add-morph world btn)
-      (setf (bm:entered model) "Grace")
+      (setf (dm:entered model) "Grace")
 
       (process-event win :pressed '(1 20 20))
       (is-true (bm::is-pressed btn))
       (is (eq btn (bm:pressed-morph world)))
       (is (= 0 press-count))
-      (is (equal initial-greeted (bm:greeted model)))
+      (is (equal initial-greeted (dm:greeted model)))
 
       (process-event win :released '(1 350 350))
       (is-false (bm::is-pressed btn))
       (is (null (bm:pressed-morph world)))
       (is (= 0 press-count))
-      (is (equal initial-greeted (bm:greeted model))))))
+      (is (equal initial-greeted (dm:greeted model))))))
 
 ;;; ======================= id assignment with live world ======================
 (test next-morph-id-increases-within-world
