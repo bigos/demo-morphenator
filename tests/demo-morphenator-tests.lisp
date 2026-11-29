@@ -619,3 +619,45 @@
 
         (is-true (funcall (bm:state-selector cb-a)))
         (is (string= "Selected: Grid, Tooltips" (bm:contents status-label)))))))
+
+(test checkbox-demo-scene-toggles-second-checkbox
+  "Verify clicking the second checkbox in :checkbox-demo unchecks it and updates status."
+  (with-fixture with-test-window (:checkbox-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (panel (first (bm:submorphs view)))
+           (status-label (second (bm:submorphs view)))
+           (checkboxes (bm:submorphs panel)))
+      (destructuring-bind (cb-a cb-b cb-c) checkboxes
+        (declare (ignore cb-a cb-c))
+        (is-true  (funcall (bm:state-selector cb-b)))
+        (is (string= "Selected: Tooltips" (bm:contents status-label)))
+
+        ;; Click second checkbox ("Enable Tooltips") to toggle it off
+        (multiple-value-bind (cx cy) (bm:morph-global-offset cb-b)
+          (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
+          (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
+
+        (is-false (funcall (bm:state-selector cb-b)))
+        (is (string= "Selected: None" (bm:contents status-label)))))))
+
+(test checkbox-demo-scene-toggles-third-checkbox
+  "Verify clicking the third checkbox in :checkbox-demo checks it and updates status."
+  (with-fixture with-test-window (:checkbox-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (panel (first (bm:submorphs view)))
+           (status-label (second (bm:submorphs view)))
+           (checkboxes (bm:submorphs panel)))
+      (destructuring-bind (cb-a cb-b cb-c) checkboxes
+        (declare (ignore cb-a cb-b))
+        (is-false (funcall (bm:state-selector cb-c)))
+        (is (string= "Selected: Tooltips" (bm:contents status-label)))
+
+        ;; Click third checkbox ("Auto-save") to toggle it on
+        (multiple-value-bind (cx cy) (bm:morph-global-offset cb-c)
+          (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
+          (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
+
+        (is-true (funcall (bm:state-selector cb-c)))
+        (is (string= "Selected: Tooltips, Auto-save" (bm:contents status-label)))))))
