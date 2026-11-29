@@ -286,33 +286,32 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
 
 (defun build-menu-demo-scene (model)
   (declare (ignore model))
-  (let ((world (with-scene-world (w view :h-align :center :separation 12)
-                 (let ((toolbar (make-instance 'layout-morph
-                                               :color "orange"
-                                               :direction :horizontal
-                                               :padding-x 10
-                                               :padding-y 8
-                                               :separation 10
-                                               :extent (make-instance 'extent :x 580 :y 46)
-                                               :layout-spec (make-layout-spec :proportional-width 1.0
-                                                                              :fixed-height 46)))
-                       (status-label (make-instance 'label-morph
-                                                    :color "yellow"
-                                                    :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                                    :contents "Choose an item from the menu"))
-                       (open-btn (make-instance 'pluggable-button-morph
-                                                :color "green"
-                                                :mouse-over-color "lime"
-                                                :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                                :extent (make-instance 'extent :x 130 :y 30)
-                                                :label "Open Menu"
-                                                :tooltip "Pop up the menu"
-                                                :action-selector (lambda ()
-                                                                   (let ((m (make-demo-popup-menu w status-label)))
-                                                                     (pop-up-in-world m w 210 120))))))
-                   (add-morph view toolbar)
-                   (add-morph toolbar open-btn)
-                   (add-morph view status-label)))))
-    (pop-up-in-world (make-demo-popup-menu world (second (submorphs (first (submorphs world)))))
-                     world 210 120)
+  (let* ((status-label (make-instance 'label-morph
+                                      :color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :contents "Choose an item from the menu"))
+         (world (with-scene-world (w view :h-align :center :separation 12)
+                  (let ((toolbar (make-instance 'layout-morph
+                                                :color "orange"
+                                                :direction :horizontal
+                                                :padding-x 10
+                                                :padding-y 8
+                                                :separation 10
+                                                :extent (make-instance 'extent :x 580 :y 46)
+                                                :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                               :fixed-height 46)))
+                        (open-btn (make-instance 'pluggable-button-morph
+                                                 :color "green"
+                                                 :mouse-over-color "lime"
+                                                 :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                                 :extent (make-instance 'extent :x 130 :y 30)
+                                                 :label "Open Menu"
+                                                 :tooltip "Pop up the menu"
+                                                 :action-selector (lambda ()
+                                                                    (let ((m (make-demo-popup-menu w status-label)))
+                                                                      (pop-up-in-world m w 210 120))))))
+                    (add-morph view toolbar)
+                    (add-morph toolbar open-btn)
+                    (add-morph view status-label)))))
+    (pop-up-in-world (make-demo-popup-menu world status-label) world 210 120)
     world))
