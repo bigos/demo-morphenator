@@ -5,9 +5,10 @@
 ;; (main)
 
 ;;; ================= demo model ===============================================
-(defclass greeting-model (basic-morphenator-model)
-  ((entered :initarg :entered :initform "" :accessor entered)
-   (greeted :initarg :greeted :initform "" :accessor greeted)))
+(defclass/std greeting-model (basic-morphenator-model)
+  ((entered :std "")
+   (greeted :std ""))
+  (:documentation "Model holding entered and greeted text for the greeting scene."))
 
 (defgeneric greet-me (model)
   (:method ((model greeting-model))
