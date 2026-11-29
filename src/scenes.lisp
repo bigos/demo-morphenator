@@ -47,10 +47,11 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
      ,world-var))
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :menu-demo
+(defparameter *scene* :checkbox-demo
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
-  :row-proportional-fill, :row-proportional-gaps, :nesting, or :button-demo.")
+  :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
+  :menu-demo, or :checkbox-demo.")
 
 (defgeneric init-gui (model))
 
@@ -65,7 +66,8 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     (:row-proportional-gaps (build-row-proportional-gaps-scene model))
     (:nesting               (build-nesting-scene model))
     (:button-demo           (build-button-demo-scene model))
-    (:menu-demo             (build-menu-demo-scene model))))
+    (:menu-demo             (build-menu-demo-scene model))
+    (:checkbox-demo         (build-checkbox-demo-scene model))))
 
 ;;; https://drcuis.github.io/DesignGUI/Quick-Start.html
 (defun build-greeting-scene (model)
@@ -315,3 +317,57 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                     (add-morph view status-label)))))
     (pop-up-in-world (make-demo-popup-menu world status-label) world 210 120)
     world))
+
+;;; --------------------- checkbox demo ----------------------------------------
+(defun build-checkbox-demo-scene (model)
+  (declare (ignore model))
+  (let ((opt-a nil)
+        (opt-b t)
+        (opt-c nil))
+    (with-scene-world (world view :h-align :center :separation 12)
+      (let* ((panel (make-instance 'layout-morph
+                                   :color "orange"
+                                   :direction :vertical
+                                   :h-align :left
+                                   :padding-x 14
+                                   :padding-y 12
+                                   :separation 10
+                                   :extent (make-instance 'extent :x 320 :y 130)))
+             (status-label (make-instance 'label-morph
+                                          :color "yellow"
+                                          :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                          :contents (lambda ()
+                                                      (format nil "Selected: ~{~A~^, ~}"
+                                                              (or (append (when opt-a '("Grid"))
+                                                                          (when opt-b '("Tooltips"))
+                                                                          (when opt-c '("Auto-save")))
+                                                                  '("None"))))))
+             (cb-a (make-instance 'checkbox-morph
+                                  :label "Show Grid"
+                                  :tooltip "Toggle grid overlay"
+                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                  :state-selector (lambda () opt-a)
+                                  :action-selector (lambda ()
+                                                     (setf opt-a (not opt-a))
+                                                     (refresh-world-labels world))))
+             (cb-b (make-instance 'checkbox-morph
+                                  :label "Enable Tooltips"
+                                  :tooltip "Toggle hover tooltips"
+                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                  :state-selector (lambda () opt-b)
+                                  :action-selector (lambda ()
+                                                     (setf opt-b (not opt-b))
+                                                     (refresh-world-labels world))))
+             (cb-c (make-instance 'checkbox-morph
+                                  :label "Auto-save"
+                                  :tooltip "Toggle automatic saving"
+                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                  :state-selector (lambda () opt-c)
+                                  :action-selector (lambda ()
+                                                     (setf opt-c (not opt-c))
+                                                     (refresh-world-labels world)))))
+        (add-morph view panel)
+        (add-morph panel cb-a)
+        (add-morph panel cb-b)
+        (add-morph panel cb-c)
+        (add-morph view status-label)))))

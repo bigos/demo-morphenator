@@ -250,8 +250,10 @@
 
 (defun scene-window-title ()
   (case *scene*
-    (:button-demo "Button Demo")
-    (otherwise "Demo of Basic-Morphenator")))
+    (:button-demo   "Button Demo")
+    (:checkbox-demo "Checkbox Demo")
+    (otherwise      "Demo of Basic-Morphenator")))
+
 (defun initialize-application-state ()
   (let ((model (make-instance 'greeting-model)))
     (setf *basic-morphenator-model* model
