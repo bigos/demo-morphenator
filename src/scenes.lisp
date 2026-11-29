@@ -1,14 +1,50 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
-                                        ;
+
 ;; (ql:quickload :demo-morphenator)
 (in-package #:demo-morphenator)
 ;; (main)
+
+;;; ================= demo model ===============================================
+(defclass greeting-model (basic-morphenator-model)
+  ((entered :initarg :entered :initform "" :accessor entered)
+   (greeted :initarg :greeted :initform "" :accessor greeted)))
+
+(defgeneric greet-me (model)
+  (:method ((model greeting-model))
+    (setf (greeted model) (entered model))
+    (refresh-world-labels)))
 
 (defun activate-world (model world)
   "Attach WORLD to MODEL when both are non-NIL, returning WORLD."
   (when (and model world)
     (setf (world model) world))
   world)
+
+;;; ================= scene helper =============================================
+(defmacro with-scene-world ((world-var view-var
+                             &key (h-align :left)
+                                  (separation 10)
+                                  (refresh-labels-p t))
+                            &body body)
+  "Create a root WORLD-MORPH and full-viewport vertical LAYOUT-MORPH VIEW-VAR,
+execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and return WORLD-VAR."
+  `(let* ((,world-var (make-instance 'world-morph))
+          (,view-var (make-instance 'layout-morph
+                                    :color "pink"
+                                    :direction :vertical
+                                    :h-align ,h-align
+                                    :padding-x 10
+                                    :padding-y 10
+                                    :separation ,separation
+                                    :extent (make-instance 'extent :x 600 :y 400)
+                                    :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                   :proportional-height 1.0))))
+     (with-deferred-layout ()
+       (add-morph ,world-var ,view-var)
+       ,@body)
+     ,@(when refresh-labels-p
+         `((refresh-world-labels ,world-var)))
+     ,world-var))
 
 ;;; ================= init gui =================================================
 (defparameter *scene* :menu-demo
@@ -33,104 +69,81 @@
 
 ;;; https://drcuis.github.io/DesignGUI/Quick-Start.html
 (defun build-greeting-scene (model)
-  (let* ((world (make-instance 'world-morph))
-         (view (make-instance 'layout-morph
-                              :color "pink"
-                              :direction :vertical
-                              :h-align :center
-                              :padding-x 10
-                              :padding-y 10
-                              :separation 10
-                              :extent (make-instance 'extent :x 600 :y 400)
+  (with-scene-world (world view :h-align :center :separation 10)
+    (let ((row (make-instance 'layout-morph
+                              :color "orange"
+                              :direction :horizontal
+                              :separation 8
+                              :padding-x 6
+                              :extent (make-instance 'extent :x 580 :y 30)
                               :layout-spec (make-layout-spec :proportional-width 1.0
-                                                             :proportional-height 1.0)))
-         (row (make-instance 'layout-morph
-                             :color "orange"
-                             :direction :horizontal
-                             :separation 8
-                             :padding-x 6
-                             :extent (make-instance 'extent :x 580 :y 30)
-                             :layout-spec (make-layout-spec :proportional-width 1.0
-                                                            :fixed-height 30)))
-         (label (make-instance 'label-morph
-                               :color "blue"
-                               :font '(:family "Ubuntu Mono" :size 15 :color "white")
-                               :layout-spec (make-layout-spec :fixed-width 80)
-                               :contents "Name:"))
-         (input (make-instance 'text-model-morph
-                               :color "white"
-                               :extent (make-instance 'extent :x 50 :y 30)
-                               :layout-spec (make-layout-spec :proportional-width 1.0)
-                               :model model))
-         (button (make-instance 'pluggable-button-morph
-                                :action-selector (lambda () (greet-me (the-model)))
-                                :color "green"
-                                :font '(:family "Ubuntu Mono" :size 15 :color "yellow")
-                                :mouse-over-color "lime"
-                                :extent (make-instance 'extent :x 60 :y 30)
-                                :label "Greet"))
-         (greeting-label (make-instance 'label-morph
-                                        :color "yellow"
-                                        :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                        :contents (lambda ()
-                                                    (let ((g (greeted model)))
-                                                      (if (and g (plusp (length g)))
-                                                          g
-                                                          "Hmm..."))))))
-    (with-deferred-layout ()
-      (add-morph world view)
+                                                             :fixed-height 30)))
+          (label (make-instance 'label-morph
+                                :color "blue"
+                                :font '(:family "Ubuntu Mono" :size 15 :color "white")
+                                :layout-spec (make-layout-spec :fixed-width 80)
+                                :contents "Name:"))
+          (input (make-instance 'text-model-morph
+                                :color "white"
+                                :extent (make-instance 'extent :x 50 :y 30)
+                                :layout-spec (make-layout-spec :proportional-width 1.0)
+                                :model model
+                                :text-getter #'entered
+                                :text-setter (lambda (val m)
+                                               (setf (entered m) val))))
+          (button (make-instance 'pluggable-button-morph
+                                 :action-selector (lambda () (greet-me (the-model)))
+                                 :color "green"
+                                 :font '(:family "Ubuntu Mono" :size 15 :color "yellow")
+                                 :mouse-over-color "lime"
+                                 :extent (make-instance 'extent :x 60 :y 30)
+                                 :label "Greet"))
+          (greeting-label (make-instance 'label-morph
+                                         :color "yellow"
+                                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                         :contents (lambda ()
+                                                     (let ((g (greeted model)))
+                                                       (if (and g (plusp (length g)))
+                                                           g
+                                                           "Hmm..."))))))
       (add-morph view row)
       (add-morph row label)
       (add-morph row input)
       (add-morph row button)
-      (add-morph view greeting-label))
-    (refresh-world-labels world)
-    world))
+      (add-morph view greeting-label))))
 
 ;;; ------------------------- rows ---------------------------------------------
 ;; https://drcuis.github.io/DesignGUI/To-row-or-not-to-row.html
 ;; https://drcuis.github.io/DesignGUI/Proportion.html
 (defun build-three-box-row-scene (&key (h-align :left) (v-align :center)
                                     fill-box2 proportional-gaps)
-  (let* ((world (make-instance 'world-morph))
-         (view (make-instance 'layout-morph
-                              :color "pink"
-                              :direction :vertical
+  (with-scene-world (world view :refresh-labels-p nil)
+    (let ((row (make-instance 'layout-morph
+                              :color "orange"
+                              :direction :horizontal
+                              :separation 10
                               :padding-x 10
                               :padding-y 10
-                              :separation 10
-                              :extent (make-instance 'extent :x 600 :y 400)
-                              :layout-spec (make-layout-spec :proportional-width 1.0
-                                                             :proportional-height 1.0)))
-         (row (make-instance 'layout-morph
-                             :color "orange"
-                             :direction :horizontal
-                             :separation 10
-                             :padding-x 10
-                             :padding-y 10
-                             :h-align h-align
-                             :v-align v-align
-                             :proportional-gaps proportional-gaps
-                             :extent (make-instance 'extent :x 580 :y 30)
-                             :layout-spec (make-layout-spec :proportional-width 1.0)))
-         (box1 (make-instance 'boxed-morph
-                              :color "red"
-                              :extent (make-instance 'extent :x 50 :y 50)))
-         (box2 (make-instance 'boxed-morph
-                              :color "green"
-                              :extent (make-instance 'extent :x 75 :y 75)
-                              :layout-spec (when fill-box2
-                                             (make-layout-spec :proportional-width 1.0))))
-         (box3 (make-instance 'boxed-morph
-                              :color "blue"
-                              :extent (make-instance 'extent :x 100 :y 100))))
-    (with-deferred-layout ()
-      (add-morph world view)
+                              :h-align h-align
+                              :v-align v-align
+                              :proportional-gaps proportional-gaps
+                              :extent (make-instance 'extent :x 580 :y 30)
+                              :layout-spec (make-layout-spec :proportional-width 1.0)))
+          (box1 (make-instance 'boxed-morph
+                               :color "red"
+                               :extent (make-instance 'extent :x 50 :y 50)))
+          (box2 (make-instance 'boxed-morph
+                               :color "green"
+                               :extent (make-instance 'extent :x 75 :y 75)
+                               :layout-spec (when fill-box2
+                                              (make-layout-spec :proportional-width 1.0))))
+          (box3 (make-instance 'boxed-morph
+                               :color "blue"
+                               :extent (make-instance 'extent :x 100 :y 100))))
       (add-morph view row)
       (add-morph row box1)
       (add-morph row box2)
-      (add-morph row box3))
-    world))
+      (add-morph row box3))))
 
 (defun build-row-default-scene (model)
   (declare (ignore model))
@@ -161,63 +174,52 @@
 ;;; A horizontal row containing three vertical columns of labels.
 (defun build-nesting-scene (model)
   (declare (ignore model))
-  (let* ((world (make-instance 'world-morph))
-         (view (make-instance 'layout-morph
-                              :color "pink"
-                              :direction :vertical
+  (with-scene-world (world view)
+    (let ((row (make-instance 'layout-morph
+                              :color "orange"
+                              :direction :horizontal
+                              :separation 10
                               :padding-x 10
                               :padding-y 10
-                              :separation 10
-                              :extent (make-instance 'extent :x 600 :y 400)
-                              :layout-spec (make-layout-spec :proportional-width 1.0
-                                                             :proportional-height 1.0)))
-         (row (make-instance 'layout-morph
-                             :color "orange"
-                             :direction :horizontal
-                             :separation 10
-                             :padding-x 10
-                             :padding-y 10
-                             :extent (make-instance 'extent :x 580 :y 150)
-                             :layout-spec (make-layout-spec :proportional-width 1.0)))
-         (col1 (make-instance 'layout-morph
-                              :color nil
-                              :direction :vertical
-                              :separation 6
-                              :padding-x 8
-                              :padding-y 8
-                              :extent (make-instance 'extent :x 140 :y 120)))
-         (col2 (make-instance 'layout-morph
-                              :color nil
-                              :direction :vertical
-                              :separation 6
-                              :padding-x 8
-                              :padding-y 8
-                              :extent (make-instance 'extent :x 240 :y 120)))
-         (col3 (make-instance 'layout-morph
-                              :color nil
-                              :direction :vertical
-                              :separation 6
-                              :padding-x 8
-                              :padding-y 8
-                              :extent (make-instance 'extent :x 140 :y 120)))
-         (fruit-labels (mapcar (lambda (text)
-                                 (make-instance 'label-morph
-                                                :color nil
-                                                :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                                :contents text))
-                               '("Apple" "Banana" "Cherry")))
-         (question-label (make-instance 'label-morph
-                                        :color "yellow"
-                                        :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                        :contents "What are your favourites?"))
-         (season-labels (mapcar (lambda (text)
+                              :extent (make-instance 'extent :x 580 :y 150)
+                              :layout-spec (make-layout-spec :proportional-width 1.0)))
+          (col1 (make-instance 'layout-morph
+                               :color nil
+                               :direction :vertical
+                               :separation 6
+                               :padding-x 8
+                               :padding-y 8
+                               :extent (make-instance 'extent :x 140 :y 120)))
+          (col2 (make-instance 'layout-morph
+                               :color nil
+                               :direction :vertical
+                               :separation 6
+                               :padding-x 8
+                               :padding-y 8
+                               :extent (make-instance 'extent :x 240 :y 120)))
+          (col3 (make-instance 'layout-morph
+                               :color nil
+                               :direction :vertical
+                               :separation 6
+                               :padding-x 8
+                               :padding-y 8
+                               :extent (make-instance 'extent :x 140 :y 120)))
+          (fruit-labels (mapcar (lambda (text)
                                   (make-instance 'label-morph
                                                  :color nil
                                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
                                                  :contents text))
-                                '("Spring" "Winter" "Summer" "Fall"))))
-    (with-deferred-layout ()
-      (add-morph world view)
+                                '("Apple" "Banana" "Cherry")))
+          (question-label (make-instance 'label-morph
+                                         :color "yellow"
+                                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                         :contents "What are your favourites?"))
+          (season-labels (mapcar (lambda (text)
+                                   (make-instance 'label-morph
+                                                  :color nil
+                                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                                  :contents text))
+                                 '("Spring" "Winter" "Summer" "Fall"))))
       (add-morph view row)
       (add-morph row col1)
       (add-morph row col2)
@@ -226,54 +228,39 @@
         (add-morph col1 lbl))
       (add-morph col2 question-label)
       (dolist (lbl season-labels)
-        (add-morph col3 lbl)))
-    (refresh-world-labels world)
-    world))
+        (add-morph col3 lbl)))))
 
 ;;; ------------------ button demo ---------------------------------------------
 ;; see https://drcuis.github.io/DesignGUI/Button.html
 (defun build-button-demo-scene (model)
   (declare (ignore model))
-  (let* ((toggled-p nil)
-         (world (make-instance 'world-morph))
-         (view (make-instance 'layout-morph
-                              :color "pink"
-                              :direction :vertical
-                              :padding-x 10
-                              :padding-y 10
-                              :separation 10
-                              :extent (make-instance 'extent :x 600 :y 400)
-                              :layout-spec (make-layout-spec :proportional-width 1.0
-                                                             :proportional-height 1.0)))
-         (row (make-instance 'layout-morph
-                             :color nil
-                             :direction :horizontal
-                             :padding-x 10
-                             :padding-y 10
-                             :extent (make-instance 'extent :x 580 :y 380)
-                             :layout-spec (make-layout-spec :proportional-width 1.0
-                                                            :proportional-height 1.0)))
-         (button (make-instance 'pluggable-button-morph
-                                :color "green"
-                                :mouse-over-color "lime"
-                                :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                :extent (make-instance 'extent :x 140 :y 36)
-                                :label "Toggle Color"
-                                :tooltip "Toggle background color"
-                                :state-selector (lambda () toggled-p)
-                                :action-selector (lambda ()
-                                                   (setf toggled-p (not toggled-p)
-                                                         (color view) (if toggled-p
-                                                                          "light blue"
-                                                                          "pink"))
-                                                   (record-morph-damage view)))))
-    (set-layout-alignment row :horizontal :center :vertical :center)
-    (with-deferred-layout ()
-      (add-morph world view)
-      (add-morph view row)
-      (add-morph row button))
-    (refresh-world-labels world)
-    world))
+  (let ((toggled-p nil))
+    (with-scene-world (world view)
+      (let ((row (make-instance 'layout-morph
+                                :color nil
+                                :direction :horizontal
+                                :padding-x 10
+                                :padding-y 10
+                                :extent (make-instance 'extent :x 580 :y 380)
+                                :layout-spec (make-layout-spec :proportional-width 1.0
+                                                               :proportional-height 1.0)))
+            (button (make-instance 'pluggable-button-morph
+                                   :color "green"
+                                   :mouse-over-color "lime"
+                                   :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                   :extent (make-instance 'extent :x 140 :y 36)
+                                   :label "Toggle Color"
+                                   :tooltip "Toggle background color"
+                                   :state-selector (lambda () toggled-p)
+                                   :action-selector (lambda ()
+                                                      (setf toggled-p (not toggled-p)
+                                                            (color view) (if toggled-p
+                                                                             "light blue"
+                                                                             "pink"))
+                                                      (record-morph-damage view)))))
+        (set-layout-alignment row :horizontal :center :vertical :center)
+        (add-morph view row)
+        (add-morph row button)))))
 
 ;;; ----------------------- menu demo ------------------------------------------
 ;; see https://drcuis.github.io/DesignGUI/Menu.html
@@ -299,45 +286,33 @@
 
 (defun build-menu-demo-scene (model)
   (declare (ignore model))
-  (let* ((world (make-instance 'world-morph))
-         (view (make-instance 'layout-morph
-                              :color "pink"
-                              :direction :vertical
-                              :padding-x 10
-                              :padding-y 10
-                              :separation 12
-                              :extent (make-instance 'extent :x 600 :y 400)
-                              :layout-spec (make-layout-spec :proportional-width 1.0
-                                                             :proportional-height 1.0)))
-         (toolbar (make-instance 'layout-morph
-                                 :color "orange"
-                                 :direction :horizontal
-                                 :padding-x 10
-                                 :padding-y 8
-                                 :separation 10
-                                 :extent (make-instance 'extent :x 580 :y 46)
-                                 :layout-spec (make-layout-spec :proportional-width 1.0
-                                                                :fixed-height 46)))
-         (status-label (make-instance 'label-morph
-                                      :color "yellow"
-                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                      :contents "Choose an item from the menu"))
-         (open-btn (make-instance 'pluggable-button-morph
-                                  :color "green"
-                                  :mouse-over-color "lime"
-                                  :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                  :extent (make-instance 'extent :x 130 :y 30)
-                                  :label "Open Menu"
-                                  :tooltip "Pop up the menu"
-                                  :action-selector (lambda ()
-                                                     (let ((m (make-demo-popup-menu world status-label)))
-                                                       (pop-up-in-world m world 210 120))))))
-    (set-layout-alignment view :horizontal :center)
-    (with-deferred-layout ()
-      (add-morph world view)
-      (add-morph view toolbar)
-      (add-morph toolbar open-btn)
-      (add-morph view status-label))
-    (refresh-world-labels world)
-    (pop-up-in-world (make-demo-popup-menu world status-label) world 210 120)
+  (let ((world (with-scene-world (w view :h-align :center :separation 12)
+                 (let ((toolbar (make-instance 'layout-morph
+                                               :color "orange"
+                                               :direction :horizontal
+                                               :padding-x 10
+                                               :padding-y 8
+                                               :separation 10
+                                               :extent (make-instance 'extent :x 580 :y 46)
+                                               :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                              :fixed-height 46)))
+                       (status-label (make-instance 'label-morph
+                                                    :color "yellow"
+                                                    :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                                    :contents "Choose an item from the menu"))
+                       (open-btn (make-instance 'pluggable-button-morph
+                                                :color "green"
+                                                :mouse-over-color "lime"
+                                                :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                                :extent (make-instance 'extent :x 130 :y 30)
+                                                :label "Open Menu"
+                                                :tooltip "Pop up the menu"
+                                                :action-selector (lambda ()
+                                                                   (let ((m (make-demo-popup-menu w status-label)))
+                                                                     (pop-up-in-world m w 210 120))))))
+                   (add-morph view toolbar)
+                   (add-morph toolbar open-btn)
+                   (add-morph view status-label)))))
+    (pop-up-in-world (make-demo-popup-menu world (second (submorphs (first (submorphs world)))))
+                     world 210 120)
     world))

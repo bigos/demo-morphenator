@@ -16,15 +16,16 @@
          t)
 
         ((equal entered "g")
-         (greet-me model)
+         (when (typep model 'greeting-model)
+           (greet-me model))
          t)
         ((equal entered "c")
          (warn "clear by shortcut")
-         (when model
+         (when (typep model 'greeting-model)
            (setf (greeted model) ""))
          (if text-morph
              (clear-text-morph text-morph)
-             (when model
+             (when (typep model 'greeting-model)
                (setf (entered model) "")))
          (refresh-world-labels)
          t)
@@ -79,7 +80,7 @@
        (record-morph-damage text-morph)
        t)
       ((return-key-p key-name entered)
-       (when model
+       (when (typep model 'greeting-model)
          (greet-me model)
          (mark-needs-redraw)
          t))
@@ -251,9 +252,8 @@
   (case *scene*
     (:button-demo "Button Demo")
     (otherwise "Demo of Basic-Morphenator")))
-
 (defun initialize-application-state ()
-  (let ((model (make-instance 'basic-morphenator-model)))
+  (let ((model (make-instance 'greeting-model)))
     (setf *basic-morphenator-model* model
           boxes:*model* model)
     (activate-world model (init-gui model))))

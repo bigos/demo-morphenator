@@ -18,4 +18,8 @@
    #:configure-gui-hooks
    #:scene-window-title
    #:*scene*
-   #:basic-morphenator-window))
+   #:basic-morphenator-window
+   #:greeting-model
+   #:entered
+   #:greeted
+   #:greet-me))
