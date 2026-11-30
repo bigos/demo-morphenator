@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# When I work on wsl, I need to copy the files to another folder before I paste
+# them to Gemini.
+
 lisp_folder=/home/jacek/Programming/Lisp
 
 windoc=/mnt/c/Users/Jacek_Podkanski/Documents
