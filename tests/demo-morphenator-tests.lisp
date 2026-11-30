@@ -7,7 +7,7 @@
 
 (in-suite demo-morphenator-suite)
 ;;; ========================= snaphot helpers ==================================
-(defvar *save-test-snapshots* nil
+(defvar *save-test-snapshots* T
   "When non-NIL, write canvas snapshots during test runs.")
 
 (defvar *snapshot-step* 0
@@ -40,6 +40,7 @@
 ;;; =========================== fixtures =======================================
 (def-fixture with-test-window (&optional (scene :greeting))
   (let* ((dm:*scene* scene)
+         (*snapshot-step* 0)
          (win (dm:main :testing t)))
     ;; this gives us window object that can be used in creating snapshots
     ;; (gui-window:redraw-canvas lisp-window (format nil "EVENT_~A" event))
@@ -51,6 +52,7 @@
     ;; ./cairo-simulate-drawing6036943-TESTING-EVENT_RESIZE.png
 
     (process-event win :resize '(600 400))
+    (maybe-redraw-snapshot win :resize)
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
             boxes:*model* nil
