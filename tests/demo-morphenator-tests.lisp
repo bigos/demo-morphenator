@@ -36,7 +36,7 @@
                               (format nil "~2,'0D" step)
                               event-part
                               detail-part))))
-    (string-upcase (format nil "~{~A~^-~}" parts))))
+    (string-upcase (format nil "snap-~{~A~^-~}" parts))))
 
 (defun maybe-redraw-snapshot (lisp-window event &key detail)
   "Trigger canvas snapshot redraw when *SAVE-TEST-SNAPSHOTS* is enabled."
