@@ -44,8 +44,8 @@
       (process-event win :key-pressed '("" "Return" 0 nil))
       (is (string= "Hi" (dm:greeted model))))))
 
-(test greeting-button-and-alt-g-shortcut-greet-model
-  "Verify clicking the Greet button and pressing Alt+g both trigger greet-me on the model."
+(test greeting-button-greets-model-and-alt-g-is-noop
+  "Verify clicking the Greet button triggers greet-me, while Alt+g is a no-op."
   (with-fixture with-test-window (:greeting)
     (let* ((model (bm:the-model))
            (world (bm:current-world))
@@ -66,10 +66,10 @@
           (process-event win :released (list 1 cx cy))))
       (is (string= "Grace" (dm:greeted model)))
 
-      ;; Update entered text and trigger via Alt+g
+      ;; Alt+g is no longer a shortcut, so greeted remains "Grace"
       (setf (dm:entered model) "Alan")
       (process-event win :key-pressed '("g" "g" 0 (:ALT)))
-      (is (string= "Alan" (dm:greeted model))))))
+      (is (string= "Grace" (dm:greeted model))))))
 
 (test alt-backspace-and-left-reach-text-morph
   "Alt+Backspace deletes; Alt+Left moves cursor; Alt+x is a no-op."
