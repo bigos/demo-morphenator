@@ -13,6 +13,13 @@
          (win (dm:main :testing t)))
     ;; this gives us window object that can be used in creating snapshots
     ;; (gui-window:redraw-canvas lisp-window (format nil "EVENT_~A" event))
+    ;; jacek@jacek-ixtreme-M5850:/tmp$ ls ./cairo-simulate-drawing*
+    ;; ./cairo-simulate-drawing5963353-TESTING-EVENT_RESIZE.png
+    ;; ./cairo-simulate-drawing5982789-TESTING-EVENT_KEY-PRESSED.png
+    ;; ./cairo-simulate-drawing5999597-TESTING-EVENT_KEY-PRESSED.png
+    ;; ./cairo-simulate-drawing6016321-TESTING-EVENT_KEY-PRESSED.png
+    ;; ./cairo-simulate-drawing6036943-TESTING-EVENT_RESIZE.png
+
     (process-event win :resize '(800 400))
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
