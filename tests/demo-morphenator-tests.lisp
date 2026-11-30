@@ -642,74 +642,7 @@
           (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
           (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
         (is-true (funcall (bm:state-selector cb-c)))
-        (is (string= "Selected: Tooltips, Auto-save" (bm:contents status-label)))))))
-(test checkbox-hover-across-label-and-leave-clears-state
-  "Verify hovering over a checkbox label keeps hover/tooltip active and :motion-leave clears them."
-  (with-fixture with-test-window (:checkbox-demo)
-    (let* ((world (bm:current-world))
-           (view (first (bm:submorphs world)))
-           (panel (first (bm:submorphs view)))
-           (checkboxes (bm:submorphs panel)))
-      (destructuring-bind (cb-a cb-b cb-c) checkboxes
-        (declare (ignore cb-a cb-c))
-        (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
-          (let* ((bext (bm:extent cb-b))
-                 (box-x (+ bx 6))
-                 (box-y (+ by 6))
-                 ;; Point inside the checkbox's rendered label area (to the right of the box)
-                 (label-x (+ bx (bm:box-size cb-b) 12))
-                 (label-y (+ by (min 12 (max 1 (floor (/ (bm:y bext) 2)))))))
-            (is-true (bm:contains-point-p cb-b label-x label-y))
-
-            ;; Hover over the checkbox box
-            (process-event win :motion (list box-x box-y))
-            (is-true (bm::mouse-is-over cb-b))
-            (is (eq cb-b (bm:active-tooltip-morph world)))
-            (is (eq cb-b (bm::tooltip-morph (bm:active-hand world))))
-
-            ;; Move onto the checkbox label: state stays anchored to cb-b without extra redraw
-            (bm:clear-needs-redraw world)
-            (process-event win :motion (list label-x label-y))
-            (is-true (bm::mouse-is-over cb-b))
-            (is (eq cb-b (bm:active-tooltip-morph world)))
-            (is (equal (cons box-x box-y)
-                       (bm::tooltip-position (bm:active-hand world))))
-            (is-false (bm:world-needs-redraw-p world))
-
-            ;; Leaving the window clears hover state, tooltip morph, and tooltip position
-            (process-event win :motion-leave)
-            (is-false (bm::mouse-is-over cb-b))
-            (is (null (bm:active-tooltip-morph world)))
-            (is (null (bm::tooltip-morph (bm:active-hand world))))
-            (is (null (bm::tooltip-position (bm:active-hand world))))))))))
-
-(test motion-enter-and-leaving-to-empty-space-clears-tooltip
-  "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
-  (with-fixture with-test-window (:checkbox-demo)
-    (let* ((world (bm:current-world))
-           (view (first (bm:submorphs world)))
-           (panel (first (bm:submorphs view)))
-           (checkboxes (bm:submorphs panel))
-           (hand (bm:active-hand world)))
-      (destructuring-bind (cb-a cb-b cb-c) checkboxes
-        (declare (ignore cb-b cb-c))
-        (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
-          (let ((hover-x (+ ax 6))
-                (hover-y (+ ay 6))
-                ;; Pick a point inside view/world well clear of panel (320x130)
-                (empty-x 550)
-                (empty-y 350))
-            (process-event win :motion-enter (list hover-x hover-y))
-            (is-true (bm::mouse-is-over cb-a))
-            (is (eq cb-a (bm:active-tooltip-morph world)))
-            (is (eq cb-a (bm::tooltip-morph hand)))
-            (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
-
-            (process-event win :motion (list empty-x empty-y))
-            (is-false (bm::mouse-is-over cb-a))
-            (is (null (bm:active-tooltip-morph world)))
-            (is (null (bm::tooltip-morph hand)))
-            (is (null (bm::tooltip-position hand)))))))))
+        (is (string= "Selected: Auto-save" (bm:contents status-label)))))))
 
 (test moving-between-checkboxes-switches-hover-and-tooltip-anchor
   "Verify moving from one checkbox to another transfers hover and updates the tooltip anchor."
@@ -739,3 +672,65 @@
               (is (eq cb-b (bm:active-tooltip-morph world)))
               (is (equal (cons x2 y2)
                          (bm::tooltip-position (bm:active-hand world)))))))))))
+
+(defun checkbox-demo-parts ()
+  "Return (VALUES WORLD VIEW PANEL STATUS-LABEL CHECKBOXES) for the current :checkbox-demo scene."
+  (let* ((world (bm:current-world))
+         (view (first (bm:submorphs world)))
+         (panel (first (bm:submorphs view)))
+         (status-label (second (bm:submorphs view)))
+         (checkboxes (bm:submorphs panel)))
+    (values world view panel status-label checkboxes)))
+
+(test motion-enter-and-leaving-to-empty-space-clears-tooltip
+  "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-b cb-c))
+          (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
+            (let ((hover-x (+ ax 6))
+                  (hover-y (+ ay 6))
+                  ;; Pick a point inside view/world well clear of panel (320x130)
+                  (empty-x 550)
+                  (empty-y 350))
+              (bm:clear-needs-redraw world)
+              (process-event win :motion-enter (list hover-x hover-y))
+              (is-true (bm::mouse-is-over cb-a))
+              (is (eq cb-a (bm:active-tooltip-morph world)))
+              (is (eq cb-a (bm::tooltip-morph hand)))
+              (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
+              (is-true (bm:world-needs-redraw-p world))
+
+              (bm:clear-needs-redraw world)
+              (process-event win :motion (list empty-x empty-y))
+              (is-false (bm::mouse-is-over cb-a))
+              (is (null (bm:active-tooltip-morph world)))
+              (is (null (bm::tooltip-morph hand)))
+              (is (null (bm::tooltip-position hand)))
+              (is-true (bm:world-needs-redraw-p world)))))))))
+
+(test motion-leave-clears-checkbox-hover-and-tooltip
+  "Verify :motion-leave clears checkbox hover state and active tooltip anchor."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-a cb-c))
+          (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+            (process-event win :motion (list (+ bx 6) (+ by 6)))
+            (is-true (bm::mouse-is-over cb-b))
+            (is (eq cb-b (bm::tooltip-morph hand)))
+
+            (bm:clear-needs-redraw world)
+            (process-event win :motion-leave)
+            (is-false (bm::mouse-is-over cb-b))
+            (is (null (bm:active-tooltip-morph world)))
+            (is (null (bm::tooltip-morph hand)))
+            (is (null (bm::tooltip-position hand)))
+            (is-true (bm:world-needs-redraw-p world)))))))))

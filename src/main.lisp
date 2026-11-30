@@ -261,10 +261,3 @@
       (progn
         (setf *environment* :development)
         (gui-window-gtk:window-main (make-instance 'basic-morphenator-window)))))
-
-(defun experiment ()
-  (let ((ew (main :testing t)))
-    (process-event ew :resize '(400 500))
-    (process-event ew :motion-enter '(0 0))
-    (process-event ew :motion '(10 10))
-    nil))
