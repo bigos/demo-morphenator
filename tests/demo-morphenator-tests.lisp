@@ -8,7 +8,7 @@
 (in-suite demo-morphenator-suite)
 
 ;;; ========================= snapshot helpers =================================
-(defvar *save-test-snapshots* T
+(defvar *save-test-snapshots* nil
   "When non-NIL, write canvas snapshots during test runs.")
 
 (defvar *snapshot-step* 0
@@ -44,13 +44,11 @@
     (gui-window:redraw-canvas lisp-window (format-snapshot-tag event :detail detail))))
 
 ;;; =========================== fixtures =======================================
-;; In demo-morphenator-test
 (defun record-test-snapshot (lisp-window event &key detail)
-  (if (and *save-test-snapshots* lisp-window)
-      (gui-window:redraw-canvas
-       lisp-window
-       (format-snapshot-tag event :detail detail))
-      (gui-window:redraw-canvas lisp-window)))
+  (gui-window:redraw-canvas
+   lisp-window
+   (when (and *save-test-snapshots* lisp-window)
+     (format-snapshot-tag event :detail detail))))
 
 (def-fixture with-test-window (&optional (scene :greeting) (snapshots-p nil))
   (let* ((dm:*scene* scene)
