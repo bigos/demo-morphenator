@@ -1,4 +1,5 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
+
 (in-package #:demo-morphenator-test)
 
 (def-suite demo-morphenator-suite
