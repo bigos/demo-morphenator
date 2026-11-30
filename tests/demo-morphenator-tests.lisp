@@ -11,7 +11,9 @@
 (def-fixture with-test-window (&optional (scene :greeting))
   (let* ((dm:*scene* scene)
          (win (dm:main :testing t)))
-    (declare (ignorable win))
+    ;; this gives us window object that can be used in creating snapshots
+    ;; (gui-window:redraw-canvas lisp-window (format nil "EVENT_~A" event))
+    (process-event win :resize '(800 400))
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
             boxes:*model* nil
