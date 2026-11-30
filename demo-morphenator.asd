@@ -2,8 +2,7 @@
   :version "0.0.1"
   :author "https://github.com/bigos"
   :license "Unlicense"
-  :depends-on (#:basic-morphenator
-               #:cl-gtk4 #:cl-gdk4 #:cl-glib #:cl-cairo2)
+  :depends-on (#:basic-morphenator)
   :pathname "src/"
   :serial T
   :components ((:file "packages")
