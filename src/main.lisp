@@ -127,7 +127,10 @@
 
   (let ((changed-p nil))
     (case event
-      ((:timeout :focus-enter :focus-leave :scroll)
+      ((:timeout
+        (let ((w (current-world)))
+          (when (and w (bm:advance-world-clock w))
+            (setf changed-p t))))
        nil)
       ((:motion :motion-enter)
        (destructuring-bind ((x y)) args
@@ -141,39 +144,39 @@
              (mark-needs-redraw)
              (setf changed-p t)))))
       (:motion-leave
-       (let* ((w (current-world))
-              (hover-changed (process-mouse-over (the-handler) nil))
-              (tooltip-cleared (clear-tooltip-anchor w)))
-         (when (or hover-changed tooltip-cleared)
-           (mark-needs-redraw)
-           (setf changed-p t)))
+              (let* ((w (current-world))
+                     (hover-changed (process-mouse-over (the-handler) nil))
+                     (tooltip-cleared (clear-tooltip-anchor w)))
+                (when (or hover-changed tooltip-cleared)
+                  (mark-needs-redraw)
+                  (setf changed-p t)))
        (gui-app:mouse-motion-leave))
       (:pressed
        (dispatch-mouse-button event args)
        (setf changed-p (world-needs-redraw-p)))
       (:released
-       (let* ((w (current-world))
-              (fm (and w (world-keyboard-focus w))))
-         (when (and fm (typep fm 'text-model-morph) (is-selecting fm))
-           (finish-text-selection fm)
-           (record-morph-damage fm)))
+              (let* ((w (current-world))
+                     (fm (and w (world-keyboard-focus w))))
+                (when (and fm (typep fm 'text-model-morph) (is-selecting fm))
+                  (finish-text-selection fm)
+                  (record-morph-damage fm)))
        (dispatch-mouse-button event args)
        (setf changed-p (world-needs-redraw-p)))
       (:resize
-       (destructuring-bind ((w h)) args
-         (handle-window-resize lisp-window w h)
-         (setf changed-p t)))
+              (destructuring-bind ((w h)) args
+                (handle-window-resize lisp-window w h)
+                (setf changed-p t)))
       (:key-pressed
-       (destructuring-bind ((entered key-name key-code mods)) args
-         (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
-         (when (handle-key-pressed entered key-name key-code mods lisp-window)
-           (setf changed-p t))))
+              (destructuring-bind ((entered key-name key-code mods)) args
+                (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
+                (when (handle-key-pressed entered key-name key-code mods lisp-window)
+                  (setf changed-p t))))
       (:menu-simple
-       (destructuring-bind ((action)) args
-         (handle-menu-action action)
-         (gui-window:steal-focus lisp-window)
-         (mark-needs-redraw)
-         (setf changed-p t)))
+              (destructuring-bind ((action)) args
+                (handle-menu-action action)
+                (gui-window:steal-focus lisp-window)
+                (mark-needs-redraw)
+                (setf changed-p t)))
       (otherwise
        (unless (eq event :key-released)
          (warn "not handled event ~S ~S" event args))))
