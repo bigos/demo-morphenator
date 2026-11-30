@@ -8,6 +8,7 @@
 (in-suite demo-morphenator-suite)
 
 ;;; ========================= snapshot helpers =================================
+;;; this is supposed to be nil, because all-tests-loader.lisp sets it
 (defvar *save-test-snapshots* nil
   "When non-NIL, write canvas snapshots during test runs.")
 
