@@ -759,3 +759,43 @@
             (is (null (bm:active-tooltip-morph world)))
             (is (null (bm::tooltip-morph hand)))
             (is (null (bm::tooltip-position hand)))))))))
+
+(test process-event-resize-updates-world-and-proportional-children
+      "Verify :resize updates *window-size*, world extent, and proportional children."
+      (with-fixture with-test-window (:greeting)
+        (let* ((world (bm:current-world))
+               (panel (make-instance 'bm:boxed-morph
+                                     :extent (make-instance 'bm:extent :x 100 :y 100)
+                                     :layout-spec (make-instance 'bm:layout-spec
+                                                                 :proportional-width 0.5
+                                                                 :proportional-height 0.5))))
+          (bm:add-morph world panel)
+          (process-event win :resize '(800 500))
+          (is (equal '(800 . 500) bm:*window-size*))
+          (is (= 800 (bm:x (bm:extent world))))
+          (is (= 500 (bm:y (bm:extent world))))
+          (is (= 400 (bm:x (bm:extent panel))))
+          (is (= 250 (bm:y (bm:extent panel)))))))
+
+(test resize-updates-damage-clamping-and-visibility-bounds
+  "Verify damage clamping and morph-visible-p track viewport changes after :resize."
+  (with-fixture with-test-window (:greeting)
+    (let* ((world (bm:current-world))
+           (m-700 (make-instance 'bm:boxed-morph
+                                 :location (make-instance 'bm:location :x 700 :y 20)
+                                 :extent (make-instance 'bm:extent :x 50 :y 40))))
+      (bm:add-morph world m-700)
+      ;; At 600x400: x=700..750 is offscreen, and (580, 390, 50, 40) clamps to w=20, h=10
+      (is-false (bm::morph-visible-p m-700 0 0))
+      (bm:clear-needs-redraw world)
+      (bm:record-damage-rect world 580 390 50 40)
+      (is (equal (first (bm:damage-recorder world))
+                 '(:x 580 :y 390 :w 20 :h 10)))
+
+      ;; After resize to 800x400: x=700..750 is visible, and (580, 390, 50, 40) keeps w=50 and clamps h=10
+      (process-event win :resize '(800 400))
+      (is-true (bm::morph-visible-p m-700 0 0))
+      (bm:clear-needs-redraw world)
+      (bm:record-damage-rect world 580 390 50 40)
+      (is (equal (first (bm:damage-recorder world))
+                 '(:x 580 :y 390 :w 50 :h 10))))))
