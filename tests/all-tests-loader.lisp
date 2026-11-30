@@ -14,7 +14,7 @@
 
 (let ((ok (and (5am:run! 'basic-morphenator-test:basic-morphenator-suite)
                ;; we can toggle snapshots without editing demo-morphenator-tests.lisp
-               (let ((demo-morphenator-test::*save-test-snapshots* T))
+               (let ((demo-morphenator-test::*save-test-snapshots* nil))
                  (5am:run! 'demo-morphenator-test:demo-morphenator-suite)))))
   (if (in-repl-p)
       (warn "Finished running the tests in REPL (all passed: ~A)" ok)
