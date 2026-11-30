@@ -14,21 +14,6 @@
          (when model
            (activate-world model (init-gui model)))
          t)
-
-        ((equal entered "g")
-         (when (typep model 'greeting-model)
-           (greet-me model))
-         t)
-        ((equal entered "c")
-         (warn "clear by shortcut")
-         (when (typep model 'greeting-model)
-           (setf (greeted model) ""))
-         (if text-morph
-             (clear-text-morph text-morph)
-             (when (typep model 'greeting-model)
-               (setf (entered model) "")))
-         (refresh-world-labels)
-         t)
         (t nil)))
 
 (defun handle-text-morph-key (text-morph entered key-name shift-p ctrl-p alt-p)
