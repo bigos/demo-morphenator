@@ -60,10 +60,7 @@
 
       ;; Click the Greet button
       (multiple-value-bind (bx by) (bm:morph-global-offset greet-btn)
-        (let ((cx (+ bx 10))
-              (cy (+ by 10)))
-          (process-event win :pressed (list 1 cx cy))
-          (process-event win :released (list 1 cx cy))))
+        (click-at win (+ bx 10) (+ by 10)))
       (is (string= "Grace" (dm:greeted model)))
 
       ;; Alt+g is no longer a shortcut, so greeted remains "Grace"
@@ -479,12 +476,10 @@
           (is (eq btn (bm:active-tooltip-morph world)))
 
           ;; Clicking toggles background color from pink -> light blue -> pink
-          (process-event win :pressed (list 1 cx cy))
-          (process-event win :released (list 1 cx cy))
+          (click-at win cx cy)
           (is (string= "light blue" (bm:color view)))
 
-          (process-event win :pressed (list 1 cx cy))
-          (process-event win :released (list 1 cx cy))
+          (click-at win cx cy)
           (is (string= "pink" (bm:color view))))))))
 
 (test row-alignment-scenes-position-children-correctly
@@ -585,15 +580,13 @@
 
         ;; Click "Inform" inside the pop-up menu
         (multiple-value-bind (ix iy) (bm:morph-global-offset inform-item)
-          (process-event win :pressed (list 1 (+ ix 6) (+ iy 6)))
-          (process-event win :released (list 1 (+ ix 6) (+ iy 6))))
+          (click-at win (+ ix 6) (+ iy 6)))
         (is (string= "Selected: Inform" (bm:contents status-label)))
         (is (null (bm:active-menus world)))
 
         ;; Click "Open Menu" button to pop the menu back up
         (multiple-value-bind (bx by) (bm:morph-global-offset open-btn)
-          (process-event win :pressed (list 1 (+ bx 10) (+ by 10)))
-          (process-event win :released (list 1 (+ bx 10) (+ by 10))))
+          (click-at win (+ bx 10) (+ by 10)))
         (is (= 1 (length (bm:active-menus world))))))))
 
 (test tooltip-anchors-on-entry-and-skips-redundant-motion-redraws
@@ -637,8 +630,7 @@
 
         ;;Click first checkbox ("Show Grid")
         (multiple-value-bind (cx cy) (bm:morph-global-offset cb-a)
-          (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
-          (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
+          (click-at win (+ cx 6) (+ cy 6)))
 
         (is-true (funcall (bm:state-selector cb-a)))
         (is (string= "Selected: Grid, Tooltips" (bm:contents status-label)))))))
@@ -659,15 +651,13 @@
 
         ;; Click second checkbox ("Enable Tooltips") to toggle it off
         (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
-          (process-event win :pressed (list 1 (+ bx 6) (+ by 6)))
-          (process-event win :released (list 1 (+ bx 6) (+ by 6))))
+          (click-at win (+ bx 6) (+ by 6)))
         (is-false (funcall (bm:state-selector cb-b)))
         (is (string= "Selected: None" (bm:contents status-label)))
 
         ;; Click third checkbox ("Auto-save") to toggle it on
         (multiple-value-bind (cx cy) (bm:morph-global-offset cb-c)
-          (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
-          (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
+          (click-at win (+ cx 6) (+ cy 6)))
         (is-true (funcall (bm:state-selector cb-c)))
         (is (string= "Selected: Auto-save" (bm:contents status-label)))))))
 
@@ -708,6 +698,11 @@
          (status-label (second (bm:submorphs view)))
          (checkboxes (bm:submorphs panel)))
     (values world view panel status-label checkboxes)))
+
+(defun click-at (win x y &optional (button 1))
+  "Simulate a mouse button press and release at (X, Y) on WIN."
+  (process-event win :pressed (list button x y))
+  (process-event win :released (list button x y)))
 
 (test motion-enter-and-leaving-to-empty-space-clears-tooltip
   "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
