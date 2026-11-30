@@ -6,6 +6,36 @@
   :description "GUI / event integration tests for demo-morphenator.")
 
 (in-suite demo-morphenator-suite)
+;;; ========================= snaphot helpers ==================================
+(defvar *save-test-snapshots* nil
+  "When non-NIL, write canvas snapshots during test runs.")
+
+(defvar *snapshot-step* 0
+  "Monotonic per-fixture counter used to order snapshot filenames.")
+
+(defun sanitize-filename-token (x)
+  "Convert X into a lowercase hyphen/underscore-safe filename token."
+  (let* ((raw (string-downcase (format nil "~A" (or x "none"))))
+         (chars (loop for ch across raw
+                      collect (if (or (alphanumericp ch) (char= ch #\_) (char= ch #\-))
+                                  ch
+                                  #\-))))
+    (string-trim '(#\-) (coerce chars 'string))))
+
+(defun format-snapshot-tag (event &key (prefix "morph-snap") (step (incf *snapshot-step*)))
+  "Return a sortable snapshot tag like MORPH-SNAP-BUTTON-DEMO-01-EVENT_MOTION."
+  (let ((scene-part (sanitize-filename-token (and (boundp 'dm:*scene*) dm:*scene*)))
+        (event-part (sanitize-filename-token event)))
+    (format nil "~A-~A-~2,'0D-EVENT_~A"
+            (string-upcase prefix)
+            (string-upcase scene-part)
+            step
+            (string-upcase event-part))))
+
+(defun maybe-redraw-snapshot (lisp-window event)
+  "Trigger canvas snapshot redraw when *SAVE-TEST-SNAPSHOTS* is enabled."
+  (when (and *save-test-snapshots* lisp-window)
+    (gui-window:redraw-canvas lisp-window (format-snapshot-tag event))))
 
 ;;; =========================== fixtures =======================================
 (def-fixture with-test-window (&optional (scene :greeting))
