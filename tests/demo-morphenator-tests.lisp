@@ -49,7 +49,6 @@
          (*snapshot-step* 0)
          (win (dm:main :testing t)))
     (process-event win :resize '(600 400))
-    (maybe-redraw-snapshot win :resize :detail "600x400")
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
             boxes:*model* nil
