@@ -6,8 +6,9 @@
   :description "GUI / event integration tests for demo-morphenator.")
 
 (in-suite demo-morphenator-suite)
-;;; ========================= snaphot helpers ==================================
-(defvar *save-test-snapshots* T
+
+;;; ========================= snapshot helpers =================================
+(defvar *save-test-snapshots* nil
   "When non-NIL, write canvas snapshots during test runs.")
 
 (defvar *snapshot-step* 0
@@ -22,20 +23,25 @@
                                   #\-))))
     (string-trim '(#\-) (coerce chars 'string))))
 
-(defun format-snapshot-tag (event &key (prefix "morph-snap") (step (incf *snapshot-step*)))
-  "Return a sortable snapshot tag like MORPH-SNAP-BUTTON-DEMO-01-EVENT_MOTION."
-  (let ((scene-part (sanitize-filename-token (and (boundp 'dm:*scene*) dm:*scene*)))
-        (event-part (sanitize-filename-token event)))
-    (format nil "~A-~A-~2,'0D-EVENT_~A"
-            (string-upcase prefix)
-            (string-upcase scene-part)
-            step
-            (string-upcase event-part))))
+(defun format-snapshot-tag (event &key (prefix nil)
+                                       (step (incf *snapshot-step*))
+                                       (detail nil))
+  "Return a scene-first snapshot tag like GREETING-01-RESIZE or BUTTON-DEMO-02-MOTION."
+  (let* ((scene-part (sanitize-filename-token (and (boundp 'dm:*scene*) dm:*scene*)))
+         (event-part (sanitize-filename-token event))
+         (detail-part (and detail (sanitize-filename-token detail)))
+         (parts (remove nil
+                        (list (and prefix (sanitize-filename-token prefix))
+                              scene-part
+                              (format nil "~2,'0D" step)
+                              event-part
+                              detail-part))))
+    (string-upcase (format nil "~{~A~^-~}" parts))))
 
-(defun maybe-redraw-snapshot (lisp-window event)
+(defun maybe-redraw-snapshot (lisp-window event &key detail)
   "Trigger canvas snapshot redraw when *SAVE-TEST-SNAPSHOTS* is enabled."
   (when (and *save-test-snapshots* lisp-window)
-    (gui-window:redraw-canvas lisp-window (format-snapshot-tag event))))
+    (gui-window:redraw-canvas lisp-window (format-snapshot-tag event :detail detail))))
 
 ;;; =========================== fixtures =======================================
 (def-fixture with-test-window (&optional (scene :greeting))
