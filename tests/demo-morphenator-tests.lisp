@@ -24,11 +24,18 @@
                                   #\-))))
     (string-trim '(#\-) (coerce chars 'string))))
 
+(defun current-fiveam-test-name ()
+  "Return *CURRENT-TEST-NAME* when set."
+  (when (boundp 'it.bese.fiveam::current-test)
+    (it.bese.fiveam::name it.bese.fiveam::current-test)))
+
 (defun format-snapshot-tag (event &key (prefix nil)
-                                       (step (incf *snapshot-step*))
-                                       (detail nil))
-  "Return a scene-first snapshot tag like GREETING-01-RESIZE or BUTTON-DEMO-02-MOTION."
-  (let* ((scene-part (sanitize-filename-token (and (boundp 'dm:*scene*) dm:*scene*)))
+                                    (step (incf *snapshot-step*))
+                                    (detail nil))
+  "Return a snapshot tag including test name, scene, step, event, and optional detail."
+  (let* ((test-part (let ((tname (current-fiveam-test-name)))
+                      (and tname (sanitize-filename-token tname))))
+         (scene-part (sanitize-filename-token (and (boundp 'dm:*scene*) dm:*scene*)))
          (event-part (sanitize-filename-token event))
          (detail-part (and detail (sanitize-filename-token detail)))
          (parts (remove nil
@@ -36,7 +43,10 @@
                               scene-part
                               (format nil "~2,'0D" step)
                               event-part
-                              detail-part))))
+                              detail-part
+                              (format nil "test")
+                              test-part
+                              ))))
     (string-upcase (format nil "snap-~{~A~^-~}" parts))))
 
 (defun maybe-redraw-snapshot (lisp-window event &key detail)
