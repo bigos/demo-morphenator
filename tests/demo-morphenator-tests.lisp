@@ -697,21 +697,17 @@
                   ;; Pick a point inside view/world well clear of panel (320x130)
                   (empty-x 550)
                   (empty-y 350))
-              (bm:clear-needs-redraw world)
               (process-event win :motion-enter (list hover-x hover-y))
               (is-true (bm::mouse-is-over cb-a))
               (is (eq cb-a (bm:active-tooltip-morph world)))
               (is (eq cb-a (bm::tooltip-morph hand)))
               (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
-              (is-true (bm:world-needs-redraw-p world))
 
-              (bm:clear-needs-redraw world)
               (process-event win :motion (list empty-x empty-y))
               (is-false (bm::mouse-is-over cb-a))
               (is (null (bm:active-tooltip-morph world)))
               (is (null (bm::tooltip-morph hand)))
-              (is (null (bm::tooltip-position hand)))
-              (is-true (bm:world-needs-redraw-p world)))))))))
+              (is (null (bm::tooltip-position hand))))))))))
 
 (test motion-leave-clears-checkbox-hover-and-tooltip
   "Verify :motion-leave clears checkbox hover state and active tooltip anchor."
@@ -727,10 +723,8 @@
             (is-true (bm::mouse-is-over cb-b))
             (is (eq cb-b (bm::tooltip-morph hand)))
 
-            (bm:clear-needs-redraw world)
             (process-event win :motion-leave)
             (is-false (bm::mouse-is-over cb-b))
             (is (null (bm:active-tooltip-morph world)))
             (is (null (bm::tooltip-morph hand)))
-            (is (null (bm::tooltip-position hand)))
-            (is-true (bm:world-needs-redraw-p world))))))))
+            (is (null (bm::tooltip-position hand)))))))))

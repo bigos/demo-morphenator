@@ -134,9 +134,10 @@
              (mark-needs-redraw)
              (setf changed-p t)))))
       (:motion-leave
-       (let ((w (current-world)))
-         (when (or (process-mouse-over (the-handler) nil)
-                   (clear-tooltip-anchor w))
+       (let* ((w (current-world))
+              (hover-changed (process-mouse-over (the-handler) nil))
+              (tooltip-cleared (clear-tooltip-anchor w)))
+         (when (or hover-changed tooltip-cleared)
            (mark-needs-redraw)
            (setf changed-p t)))
        (gui-app:mouse-motion-leave))
