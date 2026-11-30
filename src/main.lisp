@@ -7,6 +7,13 @@
 ;;; The GTK window class used by MAIN lives here now.
 (defclass/std basic-morphenator-window (boxes:boxes-window) ())
 
+;; In demo-morphenator (e.g. main.lisp)
+(defvar *after-redraw-event-hook*
+  (lambda (lisp-window event &key detail)
+    (declare (ignore event detail))
+    (gui-window:redraw-canvas lisp-window))
+  "Called when PROCESS-EVENT determines a redraw is needed.")
+
 (defun handle-alt-shortcut (entered model text-morph)
   "Run a registered ALT shortcut for ENTERED. Return T if handled, NIL otherwise."
   (cond ((equal entered "r")
@@ -172,11 +179,7 @@
          (warn "not handled event ~S ~S" event args))))
 
     (when (or changed-p (world-needs-redraw-p))
-      (let ((snap-fn (and (find-package :demo-morphenator-test)
-                          (find-symbol "MAYBE-REDRAW-SNAPSHOT" :demo-morphenator-test))))
-        (if (and snap-fn (fboundp snap-fn))
-            (funcall snap-fn lisp-window event)
-            (gui-window:redraw-canvas lisp-window))))))
+      (funcall *after-redraw-event-hook* lisp-window event))))
 
 ;;; ============================================================================
 (defmethod draw-window ((window basic-morphenator-window))

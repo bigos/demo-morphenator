@@ -44,9 +44,19 @@
     (gui-window:redraw-canvas lisp-window (format-snapshot-tag event :detail detail))))
 
 ;;; =========================== fixtures =======================================
-(def-fixture with-test-window (&optional (scene :greeting))
+;; In demo-morphenator-test
+(defun record-test-snapshot (lisp-window event &key detail)
+  (if (and *save-test-snapshots* lisp-window)
+      (gui-window:redraw-canvas
+       lisp-window
+       (format-snapshot-tag event :detail detail))
+      (gui-window:redraw-canvas lisp-window)))
+
+(def-fixture with-test-window (&optional (scene :greeting) (snapshots-p nil))
   (let* ((dm:*scene* scene)
+         (*save-test-snapshots* snapshots-p)
          (*snapshot-step* 0)
+         (dm::*after-redraw-event-hook* #'record-test-snapshot)
          (win (dm:main :testing t)))
     (process-event win :resize '(600 400))
     (unwind-protect (&body)
