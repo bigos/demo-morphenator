@@ -411,14 +411,14 @@
       (is-false (bm::morph-visible-p child-offscreen 500 10)))))
 
 (test render-world-clears-needs-redraw-flag
-  "Verify render-world clears needs-redraw-p when no active cairo context is present."
-  (with-fixture with-test-window (:greeting)
-    (let ((world (bm:current-world)))
-      (bm:mark-needs-redraw world)
-      (is-true (bm:world-needs-redraw-p world))
-      (unless (and (boundp 'cairo:*context*) cairo:*context*)
-        (bm:render-world world)
-        (is-false (bm:world-needs-redraw-p world))))))
+      "Verify render-world clears needs-redraw-p when no active cairo context is present."
+      (with-fixture with-test-window (:greeting)
+        (let ((world (bm:current-world)))
+          (bm:mark-needs-redraw world)
+          (is-true (bm:world-needs-redraw-p world))
+          (when (and (boundp 'cairo:*context*) cairo:*context*)
+            (bm:render-world world)
+            (is-false (bm:world-needs-redraw-p world))))))
 
 (test damage-recorder-tracks-and-clears-dirty-rects
   "Verify damage-recorder clamps/records morph damage and clears on clear-needs-redraw."

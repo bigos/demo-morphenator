@@ -172,7 +172,11 @@
          (warn "not handled event ~S ~S" event args))))
 
     (when (or changed-p (world-needs-redraw-p))
-      (gui-window:redraw-canvas lisp-window (format nil "EVENT_~A" event)))))
+      (let ((snap-fn (and (find-package :demo-morphenator-test)
+                          (find-symbol "MAYBE-REDRAW-SNAPSHOT" :demo-morphenator-test))))
+        (if (and snap-fn (fboundp snap-fn))
+            (funcall snap-fn lisp-window event)
+            (gui-window:redraw-canvas lisp-window))))))
 
 ;;; ============================================================================
 (defmethod draw-window ((window basic-morphenator-window))
