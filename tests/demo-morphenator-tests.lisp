@@ -8,7 +8,7 @@
 (in-suite demo-morphenator-suite)
 
 ;;; ========================= snapshot helpers =================================
-(defvar *save-test-snapshots* nil
+(defvar *save-test-snapshots* T
   "When non-NIL, write canvas snapshots during test runs.")
 
 (defvar *snapshot-step* 0
