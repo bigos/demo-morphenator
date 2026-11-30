@@ -13,7 +13,9 @@
 (setf 5am:*on-error* (if (in-repl-p) :debug :backtrace))
 
 (let ((ok (and (5am:run! 'basic-morphenator-test:basic-morphenator-suite)
-               (5am:run! 'demo-morphenator-test:demo-morphenator-suite))))
+               ;; is it true?
+               (let ((demo-morphenator-test::*save-test-snapshots* nil))
+                 (5am:run! 'demo-morphenator-test:demo-morphenator-suite)))))
   (if (in-repl-p)
       (warn "Finished running the tests in REPL (all passed: ~A)" ok)
       (progn
