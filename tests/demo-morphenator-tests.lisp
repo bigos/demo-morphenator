@@ -1,4 +1,5 @@
 (declaim (optimize (speed 1) (safety 3) (debug 3)))
+
 (in-package #:demo-morphenator-test)
 
 (def-suite demo-morphenator-suite
@@ -19,7 +20,7 @@
 
 ;;; ======================= event / key handling ===============================
 (test process-event-key-and-shortcuts
-  "Verify typing requires focused text-model-morph, Return greets, and Alt+c clears."
+      "Verify typing requires focused text-model-morph and Return greets."
   (with-fixture with-test-window (:greeting)
     (let* ((model (bm:the-model))
            (world (bm:current-world))
@@ -41,12 +42,7 @@
 
       ;; Trigger greeting via Return
       (process-event win :key-pressed '("" "Return" 0 nil))
-      (is (string= "Hi" (dm:greeted model)))
-
-      ;; Clear via Alt+c
-      (process-event win :key-pressed '("c" "c" 0 (:ALT)))
-      (is (string= "" (dm:greeted model)))
-      (is (string= "" (bm:widget-text tm))))))
+      (is (string= "Hi" (dm:greeted model))))))
 
 (test greeting-button-and-alt-g-shortcut-greet-model
   "Verify clicking the Greet button and pressing Alt+g both trigger greet-me on the model."
@@ -456,7 +452,9 @@
                    :row-proportional-fill
                    :row-proportional-gaps
                    :nesting
-                   :button-demo))
+                   :button-demo
+                   :menu-demo
+                   :checkbox-demo))
     (with-fixture with-test-window (scene)
       (let ((world (bm:current-world)))
         (is (typep world 'bm:world-morph))
@@ -568,8 +566,6 @@
       (is (= 1 (length (bm:submorphs (second cols)))))
       (is (= 4 (length (bm:submorphs (third cols))))))))
 
-;;; Figure 4.2
-
 (test menu-demo-scene-selects-item-dismisses-and-reopens
   "Verify :menu-demo opens with a pop-up menu, updates status on click, and reopens via button."
   (with-fixture with-test-window (:menu-demo)
@@ -647,8 +643,8 @@
         (is-true (funcall (bm:state-selector cb-a)))
         (is (string= "Selected: Grid, Tooltips" (bm:contents status-label)))))))
 
-(test checkbox-demo-scene-toggles-second-checkbox
-  "Verify clicking the second checkbox in :checkbox-demo unchecks it and updates status."
+(test checkbox-demo-scene-toggles-second-and-third-checkboxes
+  "Verify clicking the second and third checkboxes in :checkbox-demo updates state and status."
   (with-fixture with-test-window (:checkbox-demo)
     (let* ((world (bm:current-world))
            (view (first (bm:submorphs world)))
@@ -656,35 +652,106 @@
            (status-label (second (bm:submorphs view)))
            (checkboxes (bm:submorphs panel)))
       (destructuring-bind (cb-a cb-b cb-c) checkboxes
-        (declare (ignore cb-a cb-c))
+        (declare (ignore cb-a))
         (is-true  (funcall (bm:state-selector cb-b)))
+        (is-false (funcall (bm:state-selector cb-c)))
         (is (string= "Selected: Tooltips" (bm:contents status-label)))
 
         ;; Click second checkbox ("Enable Tooltips") to toggle it off
-        (multiple-value-bind (cx cy) (bm:morph-global-offset cb-b)
-          (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
-          (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
-
+        (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+          (process-event win :pressed (list 1 (+ bx 6) (+ by 6)))
+          (process-event win :released (list 1 (+ bx 6) (+ by 6))))
         (is-false (funcall (bm:state-selector cb-b)))
-        (is (string= "Selected: None" (bm:contents status-label)))))))
-
-(test checkbox-demo-scene-toggles-third-checkbox
-  "Verify clicking the third checkbox in :checkbox-demo checks it and updates status."
-  (with-fixture with-test-window (:checkbox-demo)
-    (let* ((world (bm:current-world))
-           (view (first (bm:submorphs world)))
-           (panel (first (bm:submorphs view)))
-           (status-label (second (bm:submorphs view)))
-           (checkboxes (bm:submorphs panel)))
-      (destructuring-bind (cb-a cb-b cb-c) checkboxes
-        (declare (ignore cb-a cb-b))
-        (is-false (funcall (bm:state-selector cb-c)))
-        (is (string= "Selected: Tooltips" (bm:contents status-label)))
+        (is (string= "Selected: None" (bm:contents status-label)))
 
         ;; Click third checkbox ("Auto-save") to toggle it on
         (multiple-value-bind (cx cy) (bm:morph-global-offset cb-c)
           (process-event win :pressed (list 1 (+ cx 6) (+ cy 6)))
           (process-event win :released (list 1 (+ cx 6) (+ cy 6))))
-
         (is-true (funcall (bm:state-selector cb-c)))
-        (is (string= "Selected: Tooltips, Auto-save" (bm:contents status-label)))))))
+        (is (string= "Selected: Auto-save" (bm:contents status-label)))))))
+
+(test moving-between-checkboxes-switches-hover-and-tooltip-anchor
+  "Verify moving from one checkbox to another transfers hover and updates the tooltip anchor."
+  (with-fixture with-test-window (:checkbox-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (panel (first (bm:submorphs view)))
+           (checkboxes (bm:submorphs panel)))
+      (destructuring-bind (cb-a cb-b cb-c) checkboxes
+        (declare (ignore cb-c))
+        (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
+          (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+            (let ((x1 (+ ax 6))
+                  (y1 (+ ay 6))
+                  (x2 (+ bx 6))
+                  (y2 (+ by 6)))
+              (process-event win :motion (list x1 y1))
+              (is-true (bm::mouse-is-over cb-a))
+              (is-false (bm::mouse-is-over cb-b))
+              (is (eq cb-a (bm:active-tooltip-morph world)))
+              (is (equal (cons x1 y1)
+                         (bm::tooltip-position (bm:active-hand world))))
+
+              (process-event win :motion (list x2 y2))
+              (is-false (bm::mouse-is-over cb-a))
+              (is-true (bm::mouse-is-over cb-b))
+              (is (eq cb-b (bm:active-tooltip-morph world)))
+              (is (equal (cons x2 y2)
+                         (bm::tooltip-position (bm:active-hand world)))))))))))
+
+(defun checkbox-demo-parts ()
+  "Return (VALUES WORLD VIEW PANEL STATUS-LABEL CHECKBOXES) for the current :checkbox-demo scene."
+  (let* ((world (bm:current-world))
+         (view (first (bm:submorphs world)))
+         (panel (first (bm:submorphs view)))
+         (status-label (second (bm:submorphs view)))
+         (checkboxes (bm:submorphs panel)))
+    (values world view panel status-label checkboxes)))
+
+(test motion-enter-and-leaving-to-empty-space-clears-tooltip
+  "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-b cb-c))
+          (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
+            (let ((hover-x (+ ax 6))
+                  (hover-y (+ ay 6))
+                  ;; Pick a point inside view/world well clear of panel (320x130)
+                  (empty-x 550)
+                  (empty-y 350))
+              (process-event win :motion-enter (list hover-x hover-y))
+              (is-true (bm::mouse-is-over cb-a))
+              (is (eq cb-a (bm:active-tooltip-morph world)))
+              (is (eq cb-a (bm::tooltip-morph hand)))
+              (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
+
+              (process-event win :motion (list empty-x empty-y))
+              (is-false (bm::mouse-is-over cb-a))
+              (is (null (bm:active-tooltip-morph world)))
+              (is (null (bm::tooltip-morph hand)))
+              (is (null (bm::tooltip-position hand))))))))))
+
+(test motion-leave-clears-checkbox-hover-and-tooltip
+  "Verify :motion-leave clears checkbox hover state and active tooltip anchor."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-a cb-c))
+          (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+            (process-event win :motion (list (+ bx 6) (+ by 6)))
+            (is-true (bm::mouse-is-over cb-b))
+            (is (eq cb-b (bm::tooltip-morph hand)))
+
+            (process-event win :motion-leave)
+            (is-false (bm::mouse-is-over cb-b))
+            (is (null (bm:active-tooltip-morph world)))
+            (is (null (bm::tooltip-morph hand)))
+            (is (null (bm::tooltip-position hand)))))))))

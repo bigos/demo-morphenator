@@ -14,21 +14,6 @@
          (when (typep model 'greeting-model)
            (activate-world model (init-gui model)))
          t)
-
-        ((equal entered "g")
-         (when (typep model 'greeting-model)
-           (greet-me model))
-         t)
-        ((equal entered "c")
-         (warn "clear by shortcut")
-         (when (typep model 'greeting-model)
-           (setf (greeted model) ""))
-         (if text-morph
-             (clear-text-morph text-morph)
-             (when (typep model 'greeting-model)
-               (setf (entered model) "")))
-         (refresh-world-labels)
-         t)
         (t nil)))
 
 (defun handle-text-morph-key (text-morph entered key-name shift-p ctrl-p alt-p)
@@ -149,9 +134,10 @@
              (mark-needs-redraw)
              (setf changed-p t)))))
       (:motion-leave
-       (let ((w (current-world)))
-         (when (or (process-mouse-over (the-handler) nil)
-                   (clear-tooltip-anchor w))
+       (let* ((w (current-world))
+              (hover-changed (process-mouse-over (the-handler) nil))
+              (tooltip-cleared (clear-tooltip-anchor w)))
+         (when (or hover-changed tooltip-cleared)
            (mark-needs-redraw)
            (setf changed-p t)))
        (gui-app:mouse-motion-leave))
@@ -276,10 +262,3 @@
       (progn
         (setf *environment* :development)
         (gui-window-gtk:window-main (make-instance 'basic-morphenator-window)))))
-
-(defun experiment ()
-  (let ((ew (main :testing t)))
-    (process-event ew :resize '(400 500))
-    (process-event ew :motion-enter '(0 0))
-    (process-event ew :motion '(10 10))
-    nil))
