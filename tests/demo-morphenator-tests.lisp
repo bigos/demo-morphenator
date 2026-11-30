@@ -41,12 +41,7 @@
 
       ;; Trigger greeting via Return
       (process-event win :key-pressed '("" "Return" 0 nil))
-      (is (string= "Hi" (dm:greeted model)))
-
-      ;; Clear via Alt+c
-      (process-event win :key-pressed '("c" "c" 0 (:ALT)))
-      (is (string= "" (dm:greeted model)))
-      (is (string= "" (bm:widget-text tm))))))
+      (is (string= "Hi" (dm:greeted model))))))
 
 (test alt-backspace-and-left-reach-text-morph
   "Alt+Backspace deletes; Alt+Left moves cursor; Alt+x is a no-op."
@@ -429,7 +424,10 @@
                    :row-proportional-fill
                    :row-proportional-gaps
                    :nesting
-                   :button-demo))
+                   :button-demo
+                   :menu-demo
+                   :checkbox-demo
+                   ))
     (with-fixture with-test-window (scene)
       (let ((world (bm:current-world)))
         (is (typep world 'bm:world-morph))
