@@ -1,5 +1,10 @@
 ;;; all-tests-loader.lisp
-(ql:quickload '(:basic-morphenator/tests :demo-morphenator/tests))
+
+(asdf:load-system :basic-morphenator :force t)
+(asdf:load-system :demo-morphenator :force t)
+
+(asdf:load-system :basic-morphenator/tests :force t)
+(asdf:load-system :demo-morphenator/tests :force t)
 
 (defun in-repl-p ()
   (or (find-package :swank)

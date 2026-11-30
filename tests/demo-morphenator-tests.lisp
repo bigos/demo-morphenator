@@ -733,4 +733,4 @@
             (is (null (bm:active-tooltip-morph world)))
             (is (null (bm::tooltip-morph hand)))
             (is (null (bm::tooltip-position hand)))
-            (is-true (bm:world-needs-redraw-p world)))))))))
+            (is-true (bm:world-needs-redraw-p world))))))))
