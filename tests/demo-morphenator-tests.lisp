@@ -48,6 +48,33 @@
       (is (string= "" (dm:greeted model)))
       (is (string= "" (bm:widget-text tm))))))
 
+(test greeting-button-and-alt-g-shortcut-greet-model
+  "Verify clicking the Greet button and pressing Alt+g both trigger greet-me on the model."
+  (with-fixture with-test-window (:greeting)
+    (let* ((model (bm:the-model))
+           (world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (row (first (bm:submorphs view)))
+           (greet-btn (find-if (lambda (m)
+                                 (and (typep m 'bm:pluggable-button-morph)
+                                      (string= "Greet" (bm:label m))))
+                               (bm:submorphs row))))
+      (is-true greet-btn)
+      (setf (dm:entered model) "Grace")
+
+      ;; Click the Greet button
+      (multiple-value-bind (bx by) (bm:morph-global-offset greet-btn)
+        (let ((cx (+ bx 10))
+              (cy (+ by 10)))
+          (process-event win :pressed (list 1 cx cy))
+          (process-event win :released (list 1 cx cy))))
+      (is (string= "Grace" (dm:greeted model)))
+
+      ;; Update entered text and trigger via Alt+g
+      (setf (dm:entered model) "Alan")
+      (process-event win :key-pressed '("g" "g" 0 (:ALT)))
+      (is (string= "Alan" (dm:greeted model))))))
+
 (test alt-backspace-and-left-reach-text-morph
   "Alt+Backspace deletes; Alt+Left moves cursor; Alt+x is a no-op."
   (with-fixture with-test-window (:greeting)
@@ -509,7 +536,7 @@
         (is (= 390 (bm:x (bm:extent b2))))
         (is (= 100 (bm:x (bm:extent b3))))
         (process-event win :resize '(800 400))
-        ;; Resized width: 800; inner-w = 780 -> b2 = 780 - 150 - 20 = 610
+        ;; Resized width: 800; row = 780; inner-w = 760 -> b2 = 760 - 150 - 20 = 590
         (is (= 590 (bm:x (bm:extent b2)))))))
 
   (with-fixture with-test-window (:row-proportional-gaps)

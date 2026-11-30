@@ -95,7 +95,9 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                                 :text-setter (lambda (val m)
                                                (setf (entered m) val))))
           (button (make-instance 'pluggable-button-morph
-                                 :action-selector (lambda () (greet-me (the-model)))
+                                 :action-selector (lambda ()
+                                                    (when (typep model 'greeting-model)
+                                                      (greet-me model)))
                                  :color "green"
                                  :font '(:family "Ubuntu Mono" :size 15 :color "yellow")
                                  :mouse-over-color "lime"

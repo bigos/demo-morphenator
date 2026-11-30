@@ -3,9 +3,7 @@
   :author "https://github.com/bigos"
   :license "Unlicense"
   :depends-on (#:basic-morphenator
-               #:clops-gui
-               #:cl-gtk4 #:cl-gdk4 #:cl-glib #:cl-cairo2
-               #:defclass-std)
+               #:cl-gtk4 #:cl-gdk4 #:cl-glib #:cl-cairo2)
   :pathname "src/"
   :serial T
   :components ((:file "packages")

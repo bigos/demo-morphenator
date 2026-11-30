@@ -11,7 +11,7 @@
   "Run a registered ALT shortcut for ENTERED. Return T if handled, NIL otherwise."
   (cond ((equal entered "r")
          (warn "refresh the init-ui")
-         (when model
+         (when (typep model 'greeting-model)
            (activate-world model (init-gui model)))
          t)
 
