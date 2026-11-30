@@ -20,7 +20,7 @@
     ;; ./cairo-simulate-drawing6016321-TESTING-EVENT_KEY-PRESSED.png
     ;; ./cairo-simulate-drawing6036943-TESTING-EVENT_RESIZE.png
 
-    (process-event win :resize '(800 400))
+    (process-event win :resize '(600 400))
     (unwind-protect (&body)
       (setf bm:*basic-morphenator-model* nil
             boxes:*model* nil
