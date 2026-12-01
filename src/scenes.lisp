@@ -52,7 +52,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
-  :menu-demo, or :checkbox-demo.")
+  :menu-demo, :checkbox-demo, or :timer-demo.")
 
 (defgeneric init-gui (model))
 
@@ -68,7 +68,8 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     (:nesting               (build-nesting-scene model))
     (:button-demo           (build-button-demo-scene model))
     (:menu-demo             (build-menu-demo-scene model))
-    (:checkbox-demo         (build-checkbox-demo-scene model))))
+    (:checkbox-demo         (build-checkbox-demo-scene model))
+    (:timer-demo            (build-timer-demo-world))))
 
 ;;; https://drcuis.github.io/DesignGUI/Quick-Start.html
 (defun build-greeting-scene (model)
