@@ -58,6 +58,7 @@
 (defmethod handle-key-pressed (entered key-name key-code mods lisp-window)
   (declare (ignore key-code lisp-window))
   (let ((model (the-model))
+        (world (current-world))
         (text-morph (active-text-morph))
         (shift-p (and (listp mods) (member :SHIFT mods)))
         (ctrl-p  (and (listp mods) (member :CONTROL mods)))
@@ -65,7 +66,7 @@
     (cond
       ((and alt-p (handle-alt-shortcut entered model text-morph))
        (when text-morph (record-morph-damage text-morph))
-       (mark-needs-redraw)
+       (when world (mark-needs-redraw world))
        t)
       ((and text-morph
             (handle-text-morph-key text-morph entered key-name shift-p ctrl-p alt-p))
@@ -74,7 +75,7 @@
       ((return-key-p key-name entered)
        (when (typep model 'greeting-model)
          (greet-me model)
-         (mark-needs-redraw)
+         (when world (mark-needs-redraw world))
          t))
       (t nil))))
 
