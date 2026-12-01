@@ -182,11 +182,12 @@
                 (when (handle-key-pressed entered key-name key-code mods lisp-window)
                   (setf changed-p t))))
       (:menu-simple
-              (destructuring-bind ((action)) args
-                (handle-menu-action action)
-                (gui-window:steal-focus lisp-window)
-                (mark-needs-redraw)
-                (setf changed-p t)))
+       (destructuring-bind ((action)) args
+         (let ((w (current-world)))
+           (handle-menu-action action)
+           (gui-window:steal-focus lisp-window)
+           (when w (mark-needs-redraw w))
+           (setf changed-p t))))
       (otherwise
        (unless (eq event :key-released)
          (warn "not handled event ~S ~S" event args))))
