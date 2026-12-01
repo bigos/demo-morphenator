@@ -485,6 +485,7 @@
                    :nesting
                    :button-demo
                    :menu-demo
+                   :selection-menu-demo
                    :checkbox-demo
                    :timer-demo))
     (with-fixture with-test-window (scene)
@@ -956,3 +957,32 @@
              (bm:render-world w-white)
              (is (equal '("white" "grey") drawn-colors)))
         (setf (symbol-function 'bm::draw-box-rect) orig-fn)))))
+
+(test selection-menu-demo-selects-color-updates-ui-and-reopens
+  "Verify :selection-menu-demo picks a color, updates button/status/view, and reopens."
+  (with-fixture with-test-window (:selection-menu-demo)
+    (let* ((world (bm:current-world))
+           (menus (bm:active-menus world)))
+      (is (= 1 (length menus)))
+      (let* ((menu (first menus))
+             (items (remove-if-not (lambda (m) (typep m 'bm:menu-item-morph))
+                                   (bm:submorphs menu)))
+             (blue-item (find "The Blue dot" items :key #'bm:label :test #'string=))
+             (view (first (bm:submorphs world)))
+             (toolbar (first (bm:submorphs view)))
+             (status-label (second (bm:submorphs view)))
+             (select-btn (first (bm:submorphs toolbar))))
+        (is-true blue-item)
+        (is (string= "Select Color" (bm:label select-btn)))
+        (is (string= "" (bm:contents status-label)))
+
+        (multiple-value-bind (ix iy) (bm:morph-global-offset blue-item)
+          (click-at win (+ ix 6) (+ iy 6)))
+        (is (string= "blue" (bm:label select-btn)))
+        (is (string= "blue" (bm:color view)))
+        (is (string= "You selected The Blue dot." (bm:contents status-label)))
+        (is (null (bm:active-menus world)))
+
+        (multiple-value-bind (bx by) (bm:morph-global-offset select-btn)
+          (click-at win (+ bx 10) (+ by 10)))
+        (is (= 1 (length (bm:active-menus world))))))))
