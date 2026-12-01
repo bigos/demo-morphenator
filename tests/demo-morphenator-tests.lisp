@@ -721,7 +721,7 @@
 
         ;; Click third checkbox ("Auto-save") to toggle it on
         (multiple-value-bind (cx cy) (bm:morph-global-offset cb-c)
-          (click-at win (+ cx 6) (+ by 6)))
+          (click-at win (+ cx 6) (+ cy 6)))
         (is-true (funcall (bm:state-selector cb-c)))
         (is (string= "Selected: Auto-save" (bm:contents status-label)))))))
 
