@@ -3,12 +3,32 @@ This is a companion project for basic-morphenator.
 
 https://github.com/bigos/basic-morphenator
 
-** installing dependencies
+** Installing dependencies
 #+begin_example
 sudo apt install libgtk-4-dev libgirepository-2.0-dev libgtk-4-doc sbcl
 #+end_example
 
-** running
+** Installing companion project
+
+*** default option
+store your systems in this folder:
+#+begin_example
+~/common-lisp/
+#+end_example
+
+*** custom folder
+Read and understand: https://sbcl.org/manual/asdf.html#Configuring-ASDF-to-find-your-systems-1
+
+Find paragraph starting with:
+#+begin_quote
+First create the directory ~/.config/common-lisp/source-registry.conf.d/; there
+create a file with any name of your choice but with the type conf
+#+end_quote
+
+
+see https://github.com/bigos/basic-morphenator
+
+** Running
 #+begin_example
 ;; load it
 (asdf:load-system "demo-morphenator" :force t)
