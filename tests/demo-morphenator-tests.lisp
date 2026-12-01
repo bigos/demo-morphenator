@@ -55,16 +55,11 @@
                               ))))
     (string-upcase (format nil "snap-~{~A~^-~}" parts))))
 
-(defun maybe-redraw-snapshot (lisp-window event &key detail)
-  "Trigger canvas snapshot redraw when *SAVE-TEST-SNAPSHOTS* is enabled."
-  (when (and *save-test-snapshots* lisp-window)
-    (gui-window:redraw-canvas lisp-window (format-snapshot-tag event :detail detail))))
-
 ;;; =========================== fixtures =======================================
 (defun record-test-snapshot (lisp-window event &key detail)
-  (gui-window:redraw-canvas
-   lisp-window
-   (when (and *save-test-snapshots* lisp-window)
+  (when (and *save-test-snapshots* lisp-window)
+    (gui-window:redraw-canvas
+     lisp-window
      (format-snapshot-tag event :detail detail))))
 
 (def-fixture with-test-window (&optional (scene :greeting)
@@ -246,13 +241,6 @@
           (is-false (bm:is-selecting tm))
           (is (= 1 (bm:selection-start tm)))
           (is (= 4 (bm:cursor-pos tm))))))))
-
-;;; ======================= resize =============================================
-(test process-event-resize
-  "Verify :resize updates window dimensions and *window-size*."
-  (with-fixture with-test-window (:greeting)
-    (process-event win :resize '(800 600))
-    (is (equal '(800 . 600) bm:*window-size*))))
 
 ;;; ======================= hit-testing in a live world ========================
 (test morphs-at-hit-testing-chain
@@ -483,23 +471,6 @@
       (is (equal (bm:damage-recorder world)
                  '((:x 10 :y 10 :w 70 :h 50)
                    (:x 300 :y 200 :w 50 :h 40)))))))
-
-;;; ======================= world resize =======================================
-(test world-resize-updates-extent-and-proportional-children
-  "Verify resizing a world updates its extent and proportional child dimensions."
-  (with-fixture with-test-window (:greeting)
-    (let* ((world (bm:current-world))
-           (panel (make-instance 'bm:boxed-morph
-                                 :extent (make-instance 'bm:extent :x 100 :y 100)
-                                 :layout-spec (make-instance 'bm:layout-spec
-                                                             :proportional-width 0.5
-                                                             :proportional-height 0.5))))
-      (bm:add-morph world panel)
-      (bm:resize world 800 500)
-      (is (= 800 (bm:x (bm:extent world))))
-      (is (= 500 (bm:y (bm:extent world))))
-      (is (= 400 (bm:x (bm:extent panel))))
-      (is (= 250 (bm:y (bm:extent panel)))))))
 
 ;;; ======================= scene coverage =====================================
 (test all-scenes-build-without-error
@@ -815,6 +786,7 @@
             (is (null (bm::tooltip-morph hand)))
             (is (null (bm::tooltip-position hand)))))))))
 
+;;; ======================= resize =============================================
 (test process-event-resize-updates-world-and-proportional-children
       "Verify :resize updates *window-size*, world extent, and proportional children."
       (with-fixture with-test-window (:greeting)
