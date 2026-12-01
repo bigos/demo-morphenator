@@ -25,9 +25,15 @@
     (string-trim '(#\-) (coerce chars 'string))))
 
 (defun current-fiveam-test-name ()
-  "Return *CURRENT-TEST-NAME* when set."
-  (when (boundp 'it.bese.fiveam::current-test)
-    (it.bese.fiveam::name it.bese.fiveam::current-test)))
+  "Return the currently running FiveAM test name when available."
+  (let* ((pkg (find-package '#:it.bese.fiveam))
+         (sym (and pkg (find-symbol "*CURRENT-TEST*" pkg))))
+    (when (and sym (boundp sym))
+      (let ((cur (symbol-value sym)))
+        (when cur
+          (let ((name-fn (find-symbol "NAME" pkg)))
+            (when (and name-fn (fboundp name-fn))
+              (funcall name-fn cur))))))))
 
 (defun format-snapshot-tag (event &key (prefix nil)
                                     (step (incf *snapshot-step*))
