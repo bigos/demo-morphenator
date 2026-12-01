@@ -487,6 +487,7 @@
                    :menu-demo
                    :selection-menu-demo
                    :checkbox-demo
+                   :user-interaction-demo
                    :timer-demo))
     (with-fixture with-test-window (scene)
       (let ((world (bm:current-world)))

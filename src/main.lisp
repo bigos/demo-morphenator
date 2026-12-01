@@ -261,6 +261,7 @@
     (:selection-menu-demo "Menu Demo")
     (:checkbox-demo       "Checkbox Demo")
     (:timer-demo          "Timer Demo")
+    (:user-interaction-demo "User Interaction Demo")
     (otherwise            "Demo of Basic-Morphenator")))
 
 (defun initialize-application-state ()
