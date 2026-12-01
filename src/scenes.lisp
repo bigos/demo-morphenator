@@ -525,8 +525,11 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                           (make-instance 'pluggable-button-morph
                                          :color "green"
                                          :mouse-over-color "lime"
-                                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                                         :extent (make-instance 'extent :x 150 :y 30)
+                                         :border-width 1
+                                         :border-color "darkgreen"
+                                         :round-button-style t
+                                         :font '(:family "Ubuntu Mono" :size 15 :color "yellow")
+                                         :extent (make-instance 'extent :x 160 :y 34)
                                          :label "Select Color"
                                          :tooltip "Choose a color from the selection menu"
                                          :action-selector (lambda ()
