@@ -70,7 +70,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     (:menu-demo             (build-menu-demo-scene model))
     (:selection-menu-demo   (build-selection-menu-demo-scene model))
     (:checkbox-demo         (build-checkbox-demo-scene model))
-    (:user-interaction-demo         (build-user-interaction-demo-scene))
+    (:user-interaction-demo (build-user-interaction-demo-scene model))
     (:timer-demo            (build-timer-demo-world))))
 
 ;;; https://drcuis.github.io/DesignGUI/Quick-Start.html
@@ -564,7 +564,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                               "")))
   (refresh-world-labels))
 
-(defun make-labeled-entry-row (label-text text-getter text-setter)
+(defun make-labeled-entry-row (model label-text text-getter text-setter)
   "Build a horizontal row with LABEL-TEXT and a proportional TEXT-MODEL-MORPH."
   (let ((row (make-instance 'layout-morph
                             :color nil
@@ -583,7 +583,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                               :color "white"
                               :extent (make-instance 'extent :x 200 :y 28)
                               :layout-spec (make-layout-spec :proportional-width 1.0)
-                              :model (the-model)
+                              :model model
                               :text-getter text-getter
                               :text-setter text-setter)))
     (add-morph row lbl)
@@ -597,37 +597,41 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                         (setf *basic-morphenator-model* m
                               boxes:*model* m)
                         m))))
-    (with-scene-world (world view :h-align :center :separation 12)
-      (setf (color view) "light gray")
-      (let* ((balloon-placeholder
-               (make-instance 'boxed-morph
-                              :color "sky blue"
-                              :extent (make-instance 'extent :x 90 :y 110)))
-             (first-row
-               (make-labeled-entry-row
-                "First Name:"
-                #'first-name
-                (lambda (val m) (setf (first-name m) val))))
-             (last-row
-               (make-labeled-entry-row
-                "Last Name:"
-                #'last-name
-                (lambda (val m) (setf (last-name m) val))))
-             (greet-btn
-               (make-instance 'pluggable-button-morph
-                              :action-selector (lambda () (greet-me ui-model))
-                              :color "light gray"
-                              :mouse-over-color "white"
-                              :font '(:family "Ubuntu Mono" :size 15 :color "black")
-                              :extent (make-instance 'extent :x 80 :y 30)
-                              :label "Greet"))
-             (greeting-output
-               (make-instance 'label-morph
-                              :color nil
-                              :font '(:family "Ubuntu Mono" :size 16 :color "black")
-                              :contents (lambda () (greeted ui-model)))))
-        (add-morph view balloon-placeholder)
-        (add-morph view first-row)
-        (add-morph view last-row)
-        (add-morph view greet-btn)
-        (add-morph view greeting-output)))))
+    (let ((world
+            (with-scene-world (w view :h-align :center :separation 12)
+              (setf (color view) "light gray")
+              (let* ((balloon-placeholder
+                       (make-instance 'boxed-morph
+                                      :color "sky blue"
+                                      :extent (make-instance 'extent :x 90 :y 110)))
+                     (first-row
+                       (make-labeled-entry-row
+                        ui-model
+                        "First Name:"
+                        #'first-name
+                        (lambda (val m) (setf (first-name m) val))))
+                     (last-row
+                       (make-labeled-entry-row
+                        ui-model
+                        "Last Name:"
+                        #'last-name
+                        (lambda (val m) (setf (last-name m) val))))
+                     (greet-btn
+                       (make-instance 'pluggable-button-morph
+                                      :action-selector (lambda () (greet-me ui-model))
+                                      :color "white"
+                                      :mouse-over-color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :extent (make-instance 'extent :x 80 :y 30)
+                                      :label "Greet"))
+                     (greeting-output
+                       (make-instance 'label-morph
+                                      :color nil
+                                      :font '(:family "Ubuntu Mono" :size 16 :color "black")
+                                      :contents (lambda () (greeted ui-model)))))
+                (add-morph view balloon-placeholder)
+                (add-morph view first-row)
+                (add-morph view last-row)
+                (add-morph view greet-btn)
+                (add-morph view greeting-output)))))
+      (activate-world ui-model world))))
