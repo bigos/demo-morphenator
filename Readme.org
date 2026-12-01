@@ -2,3 +2,20 @@
 This is a companion project for basic-morphenator.
 
 https://github.com/bigos/basic-morphenator
+
+** installing dependencies
+#+begin_example
+sudo apt install libgtk-4-dev libgirepository-2.0-dev libgtk-4-doc sbcl
+#+end_example
+
+** running
+#+begin_example
+;; load it
+(asdf:load-system "demo-morphenator" :force t)
+
+;; run example program
+(demo-morphenator:main)
+
+;; tests
+(asdf:test-system "demo-morphenator")
+#+end_example
