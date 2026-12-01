@@ -128,9 +128,19 @@
   (let ((changed-p nil))
     (case event
       (:timeout
-       (let ((w (current-world)))
-         (when (and w (bm:advance-world-clock w))
-           (setf changed-p t))))
+       (let* ((w (current-world))
+              (first-arg (first args))
+              (now-ms (cond
+                        ((numberp first-arg) first-arg)
+                        ((and (listp first-arg) (numberp (first first-arg)))
+                         (first first-arg))
+                        (t nil))))
+         (when w
+           (if now-ms
+               (when (bm:advance-world-clock w now-ms)
+                 (setf changed-p t))
+               (when (bm:advance-world-clock w)
+                 (setf changed-p t))))))
       ((:motion :motion-enter)
        (destructuring-bind ((x y)) args
          (let* ((w (current-world))
