@@ -31,7 +31,7 @@ see https://github.com/bigos/basic-morphenator
 ** Running
 #+begin_example
 ;; load it
-(asdf:load-system "demo-morphenator" :force t)
+(asdf:load-system "demo-morphenator")
 
 ;; run example program
 (demo-morphenator:main)
