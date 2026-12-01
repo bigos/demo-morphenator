@@ -381,6 +381,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
           (add-morph view status-label))))))
 
 ;;; timer demo -----------------------------------------------------------------
+;;; timer demo -----------------------------------------------------------------
 (defclass timer-status-morph (bm:label-morph)
   ((tick-count :initarg :tick-count :initform 0 :accessor tick-count)
    (step-interval-ms :initarg :step-interval-ms :initform 500 :accessor step-interval-ms)
@@ -401,7 +402,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     t))
 
 (defun build-timer-demo-world ()
-  "Build a scene demonstrating periodic stepping and scheduled alarms."
+  "Build a scene demonstrating periodic stepping, scheduled alarms, and interactive controls."
   (let* ((world (make-instance 'bm:world-morph
                                :color "white"
                                :extent (make-instance 'bm:extent :x 600 :y 400)))
@@ -417,13 +418,62 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                                 :contents "Alarm: pending"
                                 :location (make-instance 'bm:location :x 20 :y 60)
                                 :extent (make-instance 'bm:extent :x 260 :y 30)))
-         (alarm (make-instance 'bm:morphic-alarm
-                               :selector (lambda ()
-                                           (setf (bm:contents banner) "Alarm: fired!")
-                                           (bm:record-morph-damage banner)))))
+         (current-alarm nil)
+         (arm-alarm
+           (lambda ()
+             (when current-alarm
+               (bm:cancel-alarm world current-alarm))
+             (setf (bm:contents banner) "Alarm: pending"
+                   current-alarm (make-instance 'bm:morphic-alarm
+                                                :selector (lambda ()
+                                                            (setf (bm:contents banner) "Alarm: fired!")
+                                                            (bm:record-morph-damage banner))))
+             (bm:schedule-alarm world current-alarm :in-ms 1500)
+             (bm:record-morph-damage banner)))
+         (toggle-btn nil)
+         (reset-btn nil))
+    (setf toggle-btn
+          (make-instance 'bm:pluggable-button-morph
+                         :color "green"
+                         :mouse-over-color "lime"
+                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                         :location (make-instance 'bm:location :x 20 :y 110)
+                         :extent (make-instance 'bm:extent :x 130 :y 32)
+                         :label "Pause"
+                         :tooltip "Pause or resume periodic stepping"
+                         :state-selector (lambda () (paused-p status))
+                         :action-selector (lambda ()
+                                            (setf (paused-p status) (not (paused-p status))
+                                                  (bm:label toggle-btn) (if (paused-p status)
+                                                                            "Resume"
+                                                                            "Pause"))
+                                            (if (paused-p status)
+                                                (bm:unregister-step world status)
+                                                (bm:register-step world status))
+                                            (bm:record-morph-damage toggle-btn))))
+    (setf reset-btn
+          (make-instance 'bm:pluggable-button-morph
+                         :color "orange"
+                         :mouse-over-color "yellow"
+                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                         :location (make-instance 'bm:location :x 165 :y 110)
+                         :extent (make-instance 'bm:extent :x 150 :y 32)
+                         :label "Reset Timer"
+                         :tooltip "Reset tick count and re-arm the 1500ms alarm"
+                         :action-selector (lambda ()
+                                            (setf (tick-count status) 0
+                                                  (bm:contents status) "Ticks: 0")
+                                            (bm:record-morph-damage status)
+                                            (funcall arm-alarm))))
     (bm:add-morph world view)
     (bm:add-morph view status)
     (bm:add-morph view banner)
+    (bm:add-morph view toggle-btn)
+    (bm:add-morph view reset-btn)
     (bm:register-step world status)
-    (bm:schedule-alarm world alarm :in-ms 1500)
-    world))
+    (funcall arm-alarm)
+    (values world
+            (list :status status
+                  :banner banner
+                  :toggle-btn toggle-btn
+                  :reset-btn reset-btn))))

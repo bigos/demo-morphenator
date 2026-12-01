@@ -874,3 +874,39 @@
       ;; Advance to +1500ms: alarm fires and updates banner
       (process-event win :timeout (list (+ t0 1500)))
       (is (string= "Alarm: fired!" (bm:contents banner))))))
+
+(test timer-demo-pause-resume-and-reset-controls
+  "Verify Pause/Resume gates stepping and Reset Timer resets ticks and re-arms alarm."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (toggle-btn (third (bm:submorphs view)))
+           (reset-btn (fourth (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (process-event win :timeout (list (+ t0 500)))
+      (is (= 1 (dm::tick-count status)))
+
+      ;; Pause stepping
+      (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (string= "Resume" (bm:label toggle-btn)))
+      (process-event win :timeout (list (+ t0 1000)))
+      (is (= 1 (dm::tick-count status)))
+
+      ;; Resume stepping and advance to alarm
+      (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (string= "Pause" (bm:label toggle-btn)))
+      (process-event win :timeout (list (+ t0 1500)))
+      (is (string= "Alarm: fired!" (bm:contents banner)))
+
+      ;; Reset timer and verify fresh alarm cycle
+      (multiple-value-bind (rx ry) (bm:morph-global-offset reset-btn)
+        (click-at win (+ rx 10) (+ ry 10)))
+      (is (= 0 (dm::tick-count status)))
+      (is (string= "Ticks: 0" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+      (process-event win :timeout (list (+ t0 3000)))
+      (is (string= "Alarm: fired!" (bm:contents banner))))))
