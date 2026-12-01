@@ -494,6 +494,66 @@
         (is (typep world 'bm:world-morph))
         (is-true (bm:submorphs world))))))
 
+(test user-interaction-demo-greets-full-name-via-button-and-return
+  "Verify :user-interaction-demo sets title, accepts first/last name, and greets on click or Return."
+  (with-fixture with-test-window (:user-interaction-demo)
+    (is (string= "User Interaction Demo" (dm:scene-window-title)))
+    (let* ((model (bm:the-model))
+           (world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (submorphs (bm:submorphs view))
+           (first-row (second submorphs))
+           (last-row (third submorphs))
+           (greet-btn (fourth submorphs))
+           (output-lbl (fifth submorphs))
+           (first-entry (second (bm:submorphs first-row)))
+           (last-entry (second (bm:submorphs last-row))))
+      (is (typep model 'dm::user-interaction-model))
+      (is (typep first-entry 'bm:text-model-morph))
+      (is (typep last-entry 'bm:text-model-morph))
+      (is (typep greet-btn 'bm:pluggable-button-morph))
+      (is (string= "" (dm:greeted model)))
+      (let ((init-out (bm:contents output-lbl)))
+        (is (string= "" (if (functionp init-out) (funcall init-out) init-out))))
+
+      ;; Focus First Name entry by clicking it and type "Mark"
+      (multiple-value-bind (fx fy) (bm:morph-global-offset first-entry)
+        (click-at win (+ fx 8) (+ fy 8)))
+      (is (eq first-entry (bm:world-keyboard-focus world)))
+      (dolist (ch '("M" "a" "r" "k"))
+        (process-event win :key-pressed (list ch ch 0 nil)))
+      (is (string= "Mark" (dm::first-name model)))
+
+      ;; Focus Last Name entry by clicking it and type "Volkmann"
+      (multiple-value-bind (lx ly) (bm:morph-global-offset last-entry)
+        (click-at win (+ lx 8) (+ ly 8)))
+      (is (eq last-entry (bm:world-keyboard-focus world)))
+      (dolist (ch '("V" "o" "l" "k" "m" "a" "n" "n"))
+        (process-event win :key-pressed (list ch ch 0 nil)))
+      (is (string= "Volkmann" (dm::last-name model)))
+
+      ;; Click Greet button and verify greeted text
+      (multiple-value-bind (bx by) (bm:morph-global-offset greet-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (bm:refresh-world-labels world)
+      (is (string= "Hello Mark Volkmann!" (dm:greeted model)))
+      (let ((out-val (bm:contents output-lbl)))
+        (is (string= "Hello Mark Volkmann!"
+                     (if (functionp out-val) (funcall out-val) out-val))))
+
+      ;; Update Last Name and verify Return triggers greet-me
+      (multiple-value-bind (lx ly) (bm:morph-global-offset last-entry)
+        (click-at win (+ lx 8) (+ ly 8)))
+      (process-event win :key-pressed '("a" "a" 0 (:CONTROL)))
+      (dolist (ch '("T" "w" "a" "i" "n"))
+        (process-event win :key-pressed (list ch ch 0 nil)))
+      (process-event win :key-pressed '("" "Return" 0 nil))
+      (bm:refresh-world-labels world)
+      (is (string= "Hello Mark Twain!" (dm:greeted model)))
+      (let ((out-val (bm:contents output-lbl)))
+        (is (string= "Hello Mark Twain!"
+                     (if (functionp out-val) (funcall out-val) out-val)))))))
+
 (test button-demo-scene-toggles-background-and-shows-tooltip
   "Verify :button-demo sets title, displays tooltip on hover, and toggles view color on click."
   (with-fixture with-test-window (:button-demo)
