@@ -966,4 +966,21 @@
               (step-timeout-event win (+ t0 1500))
             (is-true redrawn-p)
             (is (string= "Alarm: fired!" (bm:contents banner)))
-            (is-true (find expected-banner-rect rects :test #'equal)))))))
+            (is-true (find expected-banner-rect rects :test #'equal))))))))
+
+(test render-world-uses-morph-color-or-default-grey
+  "Verify render-world paints world-morph's custom color or defaults to grey."
+  (let ((w-default (make-instance 'bm:world-morph))
+        (w-white   (make-instance 'bm:world-morph :color "white"))
+        (drawn-colors '()))
+    (let ((orig-fn (symbol-function 'bm::draw-box-rect)))
+      (setf (symbol-function 'bm::draw-box-rect)
+            (lambda (x y w h color)
+              (declare (ignore x y w h))
+              (push color drawn-colors)))
+      (unwind-protect
+           (progn
+             (bm:render-world w-default)
+             (bm:render-world w-white)
+             (is (equal '("white" "grey") drawn-colors)))
+        (setf (symbol-function 'bm::draw-box-rect) orig-fn)))))
