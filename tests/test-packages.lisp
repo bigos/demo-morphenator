@@ -3,5 +3,5 @@
   (:shadowing-import-from #:basic-morphenator #:step)
   (:local-nicknames (#:bm #:basic-morphenator)
                     (#:dm #:demo-morphenator))
-  (:export #:run-all-tests
+  (:export
            #:demo-morphenator-suite))
