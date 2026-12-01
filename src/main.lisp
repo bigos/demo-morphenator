@@ -257,6 +257,14 @@
 
 (defun scene-window-title ()
   (case *scene*
+    (:button-demo         "Button Demo")
+    (:selection-menu-demo "Menu Demo")
+    (:checkbox-demo       "Checkbox Demo")
+    (:timer-demo          "Timer Demo")
+    (otherwise            "Demo of Basic-Morphenator")))
+
+(defun scene-window-title ()
+  (case *scene*
     (:button-demo   "Button Demo")
     (:checkbox-demo "Checkbox Demo")
     (:timer-demo    "Timer Demo")

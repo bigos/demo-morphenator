@@ -48,11 +48,11 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
      ,world-var))
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :timer-demo
+(defparameter *scene* :selection-menu-demo
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
-  :menu-demo, :checkbox-demo, or :timer-demo.")
+  :menu-demo, :selection-menu-demo, :checkbox-demo, or :timer-demo.")
 
 (defgeneric init-gui (model))
 
@@ -68,6 +68,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     (:nesting               (build-nesting-scene model))
     (:button-demo           (build-button-demo-scene model))
     (:menu-demo             (build-menu-demo-scene model))
+    (:selection-menu-demo   (build-selection-menu-demo-scene model))
     (:checkbox-demo         (build-checkbox-demo-scene model))
     (:timer-demo            (build-timer-demo-world))))
 
@@ -476,3 +477,68 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                   :banner banner
                   :toggle-btn toggle-btn
                   :reset-btn reset-btn))))
+
+;;; ------------------- selection menu demo ------------------------------------
+;; see https://drcuis.github.io/DesignGUI/Menu.html (Section 4.2.2: Selection menu)
+(defparameter *selection-menu-color-entries*
+  '(("Red sky at sunset"   . "red")
+    ("A Clockwork Orange"   . "orange")
+    ("Yellow submarine"     . "yellow")
+    ("Green peace"          . "green")
+    ("The Blue dot"         . "blue")
+    ("Purple rain"          . "purple"))
+  "Alist mapping menu labels to color names for :selection-menu-demo.")
+
+(defun make-color-selection-menu (world view select-btn status-label)
+  (let ((menu (make-instance 'menu-morph)))
+    (dolist (entry *selection-menu-color-entries*)
+      (destructuring-bind (label . color-name) entry
+        (add-menu-item
+         menu label
+         (lambda ()
+           (setf (bm:label select-btn) color-name
+                 (contents status-label) (format nil "You selected ~A." label)
+                 (color view) color-name)
+           (refresh-world-labels world)
+           (record-morph-damage world))
+         :tooltip (format nil "Select ~A" label))))
+    menu))
+
+(defun build-selection-menu-demo-scene (model)
+  (declare (ignore model))
+  (let* ((status-label (make-instance 'label-morph
+                                      :color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :contents ""))
+         (select-btn nil)
+         (world (with-scene-world (w view :h-align :center :separation 12)
+                  (let ((toolbar (make-instance 'layout-morph
+                                                :color "orange"
+                                                :direction :horizontal
+                                                :padding-x 10
+                                                :padding-y 8
+                                                :separation 10
+                                                :extent (make-instance 'extent :x 580 :y 46)
+                                                :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                               :fixed-height 46))))
+                    (setf select-btn
+                          (make-instance 'pluggable-button-morph
+                                         :color "green"
+                                         :mouse-over-color "lime"
+                                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                         :extent (make-instance 'extent :x 150 :y 30)
+                                         :label "Select Color"
+                                         :tooltip "Choose a color from the selection menu"
+                                         :action-selector (lambda ()
+                                                            (let ((m (make-color-selection-menu
+                                                                      w view select-btn status-label)))
+                                                              (pop-up-in-world m w 220 110)))))
+                    (add-morph view toolbar)
+                    (add-morph toolbar select-btn)
+                    (add-morph view status-label)))))
+    (pop-up-in-world (make-color-selection-menu world
+                                              (first (bm:submorphs world))
+                                              select-btn
+                                              status-label)
+                     world 220 110)
+    world))
