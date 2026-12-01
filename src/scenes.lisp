@@ -48,7 +48,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
      ,world-var))
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :checkbox-demo
+(defparameter *scene* :timer-demo
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
@@ -380,7 +380,6 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
           (add-morph panel cb-c)
           (add-morph view status-label))))))
 
-;;; timer demo -----------------------------------------------------------------
 ;;; timer demo -----------------------------------------------------------------
 (defclass timer-status-morph (bm:label-morph)
   ((tick-count :initarg :tick-count :initform 0 :accessor tick-count)

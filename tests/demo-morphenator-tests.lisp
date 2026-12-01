@@ -910,3 +910,60 @@
       (is (string= "Alarm: pending" (bm:contents banner)))
       (process-event win :timeout (list (+ t0 3000)))
       (is (string= "Alarm: fired!" (bm:contents banner))))))
+
+(defun step-timeout-event (win now-ms)
+  "Send a :timeout event at NOW-MS and return (VALUES REDRAW-CALLED-P DAMAGE-RECTS)."
+  (let ((redraw-called-p nil)
+        (captured-rects nil)
+        (orig-hook dm::*after-redraw-event-hook*)
+        (world (bm:current-world)))
+    (setf dm::*after-redraw-event-hook*
+          (lambda (lisp-window event &key detail)
+            (setf redraw-called-p t
+                  captured-rects (copy-tree (and world (bm:damage-recorder world))))
+            (funcall orig-hook lisp-window event :detail detail)))
+    (unwind-protect
+        (progn
+          (process-event win :timeout (list now-ms))
+          (values redraw-called-p captured-rects))
+      (setf dm::*after-redraw-event-hook* orig-hook))))
+
+(test process-event-timeout-end-to-end-damage-and-redraw
+  "Verify :timeout records morph damage, triggers redraw hook on updates, and stays quiet when idle."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (bm:clear-needs-redraw world)
+
+      ;; No-op tick before 500ms interval: no damage and no redraw hook
+      (multiple-value-bind (redrawn-p rects)
+          (step-timeout-event win (+ t0 200))
+        (is-false redrawn-p)
+        (is (null rects))
+        (is (= 0 (dm::tick-count status))))
+
+      ;; Due step at +500ms: updates status, records its global damage rect, and calls redraw hook
+      (multiple-value-bind (sx sy) (bm:morph-global-offset status)
+        (let ((expected-status-rect (list :x sx :y sy
+                                          :w (bm:x (bm:extent status))
+                                          :h (bm:y (bm:extent status)))))
+          (multiple-value-bind (redrawn-p rects)
+              (step-timeout-event win (+ t0 500))
+            (is-true redrawn-p)
+            (is (equal (list expected-status-rect) rects))
+            (is (string= "Ticks: 1" (bm:contents status))))))
+
+      ;; Clear dirty rects, then advance to +1500ms so alarm fires and damages banner
+      (bm:clear-needs-redraw world)
+      (multiple-value-bind (bx by) (bm:morph-global-offset banner)
+        (let ((expected-banner-rect (list :x bx :y by
+                                          :w (bm:x (bm:extent banner))
+                                          :h (bm:y (bm:extent banner)))))
+          (multiple-value-bind (redrawn-p rects)
+              (step-timeout-event win (+ t0 1500))
+            (is-true redrawn-p)
+            (is (string= "Alarm: fired!" (bm:contents banner)))
+            (is-true (find expected-banner-rect rects :test #'equal)))))))
