@@ -127,11 +127,10 @@
 
   (let ((changed-p nil))
     (case event
-      ((:timeout
-        (let ((w (current-world)))
-          (when (and w (bm:advance-world-clock w))
-            (setf changed-p t))))
-       nil)
+      (:timeout
+       (let ((w (current-world)))
+         (when (and w (bm:advance-world-clock w))
+           (setf changed-p t))))
       ((:motion :motion-enter)
        (destructuring-bind ((x y)) args
          (let* ((w (current-world))
@@ -248,6 +247,7 @@
   (case *scene*
     (:button-demo   "Button Demo")
     (:checkbox-demo "Checkbox Demo")
+    (:timer-demo    "Timer Demo")
     (otherwise      "Demo of Basic-Morphenator")))
 
 (defun initialize-application-state ()

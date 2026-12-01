@@ -853,3 +853,23 @@
       (bm:record-damage-rect world 580 390 50 40)
       (is (equal (first (bm:damage-recorder world))
                  '(:x 580 :y 390 :w 50 :h 10))))))
+
+(test timer-demo-scene-steps-and-fires-alarm
+  "Verify :timer-demo steps periodically and updates banner when alarm is due."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (is (string= "Ticks: 0" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+
+      ;; Advance 500ms: first step runs, alarm not yet due
+      (process-event win :timeout (list (+ t0 500)))
+      (is (string= "Ticks: 1" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+
+      ;; Advance to +1500ms: alarm fires and updates banner
+      (process-event win :timeout (list (+ t0 1500)))
+      (is (string= "Alarm: fired!" (bm:contents banner))))))

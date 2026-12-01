@@ -378,3 +378,51 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
           (add-morph panel cb-b)
           (add-morph panel cb-c)
           (add-morph view status-label))))))
+
+;;; timer demo -----------------------------------------------------------------
+(defclass timer-status-morph (bm:label-morph)
+  ((tick-count :initarg :tick-count :initform 0 :accessor tick-count)
+   (step-interval-ms :initarg :step-interval-ms :initform 500 :accessor step-interval-ms)
+   (paused-p :initarg :paused-p :initform nil :accessor paused-p)))
+
+(defmethod bm:wants-steps-p ((m timer-status-morph))
+  (not (paused-p m)))
+
+(defmethod bm:step-time ((m timer-status-morph))
+  (step-interval-ms m))
+
+(defmethod bm:step ((m timer-status-morph) &optional now-ms)
+  (declare (ignore now-ms))
+  (unless (paused-p m)
+    (incf (tick-count m))
+    (setf (bm:contents m) (format nil "Ticks: ~D" (tick-count m)))
+    (bm:record-morph-damage m)
+    t))
+
+(defun build-timer-demo-world ()
+  "Build a scene demonstrating periodic stepping and scheduled alarms."
+  (let* ((world (make-instance 'bm:world-morph
+                               :color "white"
+                               :extent (make-instance 'bm:extent :x 600 :y 400)))
+         (view (make-instance 'bm:boxed-morph
+                              :color "light gray"
+                              :location (make-instance 'bm:location :x 20 :y 20)
+                              :extent (make-instance 'bm:extent :x 560 :y 360)))
+         (status (make-instance 'timer-status-morph
+                                :contents "Ticks: 0"
+                                :location (make-instance 'bm:location :x 20 :y 20)
+                                :extent (make-instance 'bm:extent :x 220 :y 30)))
+         (banner (make-instance 'bm:label-morph
+                                :contents "Alarm: pending"
+                                :location (make-instance 'bm:location :x 20 :y 60)
+                                :extent (make-instance 'bm:extent :x 260 :y 30)))
+         (alarm (make-instance 'bm:morphic-alarm
+                               :selector (lambda ()
+                                           (setf (bm:contents banner) "Alarm: fired!")
+                                           (bm:record-morph-damage banner)))))
+    (bm:add-morph world view)
+    (bm:add-morph view status)
+    (bm:add-morph view banner)
+    (bm:register-step world status)
+    (bm:schedule-alarm world alarm :in-ms 1500)
+    world))
