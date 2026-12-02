@@ -61,7 +61,7 @@
         (world (current-world))
         (text-morph (active-text-morph))
         (shift-p (and (listp mods) (member :SHIFT mods)))
-        (ctrl-p  (and (listp mods) (member :CONTROL mods)))
+        (ctrl-p  (and (listp mods) (member :CTRL mods)))
         (alt-p   (and (listp mods) (member :ALT mods))))
     (cond
       ((and alt-p (handle-alt-shortcut entered model text-morph))
