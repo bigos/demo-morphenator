@@ -174,7 +174,14 @@ This test would catch a regression where TRANSLATE-KEY-ARGS emits the
 wrong keyword (e.g. :CTRL instead of :CONTROL) -- a bug that the
 direct-dispatch tests below cannot detect because they call PROCESS-EVENT
 with modifiers already spelled :CONTROL, bypassing the translation layer
-that GTK actually uses."
+that GTK actually uses.
+
+NOTE: as of the current source, TRANSLATE-KEY-ARGS emits :CTRL (not
+:CONTROL) while HANDLE-KEY-PRESSED looks for :CONTROL, so this test
+currently fails.  That is the correct behavior -- it is a regression test
+for a real bug in the live GUI path, not a bug in the test.  Fix either
+TRANSLATE-KEY-ARGS (to emit :CONTROL) or HANDLE-KEY-PRESSED (to accept
+both :CTRL and :CONTROL), and this test will pass."
   (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world)))
@@ -601,7 +608,7 @@ that GTK actually uses."
       ;; Update Last Name and verify Return triggers greet-me
       (multiple-value-bind (lx ly) (bm:morph-global-offset last-entry)
         (click-at win (+ lx 8) (+ ly 8)))
-      (process-event win :key-pressed '("a" "a" 0 (:CONTROL)))
+      (process-event win :key-pressed '("a" "a" 0 (:CTRL)))
       (dolist (ch '("T" "w" "a" "i" "n"))
         (process-event win :key-pressed (list ch ch 0 nil)))
       (process-event win :key-pressed '("" "Return" 0 nil))
@@ -810,3 +817,297 @@ that GTK actually uses."
         (is (string= "Selected: None" (bm:contents status-label)))
 
         ;; Click third checkbox ("Auto-save") to toggle it on
+        (multiple-value-bind (cx cy) (bm:morph-global-offset cb-c)
+          (click-at win (+ cx 6) (+ cy 6)))
+        (is-true (funcall (bm:state-selector cb-c)))
+        (is (string= "Selected: Auto-save" (bm:contents status-label)))))))
+
+(test moving-between-checkboxes-switches-hover-and-tooltip-anchor
+  "Verify moving from one checkbox to another transfers hover and updates the tooltip anchor."
+  (with-fixture with-test-window (:checkbox-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (panel (first (bm:submorphs view)))
+           (checkboxes (bm:submorphs panel)))
+      (destructuring-bind (cb-a cb-b cb-c) checkboxes
+        (declare (ignore cb-c))
+        (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
+          (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+            (let ((x1 (+ ax 6))
+                  (y1 (+ ay 6))
+                  (x2 (+ bx 6))
+                  (y2 (+ by 6)))
+              (process-event win :motion (list x1 y1))
+              (is-true (bm::mouse-is-over cb-a))
+              (is-false (bm::mouse-is-over cb-b))
+              (is (eq cb-a (bm:active-tooltip-morph world)))
+              (is (equal (cons x1 y1)
+                         (bm::tooltip-position (bm:active-hand world))))
+
+              (process-event win :motion (list x2 y2))
+              (is-false (bm::mouse-is-over cb-a))
+              (is-true (bm::mouse-is-over cb-b))
+              (is (eq cb-b (bm:active-tooltip-morph world)))
+              (is (equal (cons x2 y2)
+                         (bm::tooltip-position (bm:active-hand world)))))))))))
+
+(defun checkbox-demo-parts ()
+  "Return (VALUES WORLD VIEW PANEL STATUS-LABEL CHECKBOXES) for the current :checkbox-demo scene."
+  (let* ((world (bm:current-world))
+         (view (first (bm:submorphs world)))
+         (panel (first (bm:submorphs view)))
+         (status-label (second (bm:submorphs view)))
+         (checkboxes (bm:submorphs panel)))
+    (values world view panel status-label checkboxes)))
+
+(defun click-at (win x y &optional (button 1))
+  "Simulate a mouse button press and release at (X, Y) on WIN."
+  (process-event win :pressed (list button x y))
+  (process-event win :released (list button x y)))
+
+(test motion-enter-and-leaving-to-empty-space-clears-tooltip
+  "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-b cb-c))
+          (multiple-value-bind (ax ay) (bm:morph-global-offset cb-a)
+            (let ((hover-x (+ ax 6))
+                  (hover-y (+ ay 6))
+                  ;; Pick a point inside view/world well clear of panel (320x130)
+                  (empty-x 550)
+                  (empty-y 350))
+              (process-event win :motion-enter (list hover-x hover-y))
+              (is-true (bm::mouse-is-over cb-a))
+              (is (eq cb-a (bm:active-tooltip-morph world)))
+              (is (eq cb-a (bm::tooltip-morph hand)))
+              (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
+
+              (process-event win :motion (list empty-x empty-y))
+              (is-false (bm::mouse-is-over cb-a))
+              (is (null (bm:active-tooltip-morph world)))
+              (is (null (bm::tooltip-morph hand)))
+              (is (null (bm::tooltip-position hand))))))))))
+
+(test motion-leave-clears-checkbox-hover-and-tooltip
+  "Verify :motion-leave clears checkbox hover state and active tooltip anchor."
+  (with-fixture with-test-window (:checkbox-demo)
+    (multiple-value-bind (world view panel status-label checkboxes)
+        (checkbox-demo-parts)
+      (declare (ignore view panel status-label))
+      (let ((hand (bm:active-hand world)))
+        (destructuring-bind (cb-a cb-b cb-c) checkboxes
+          (declare (ignore cb-a cb-c))
+          (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
+            (process-event win :motion (list (+ bx 6) (+ by 6)))
+            (is-true (bm::mouse-is-over cb-b))
+            (is (eq cb-b (bm::tooltip-morph hand)))
+
+            (process-event win :motion-leave)
+            (is-false (bm::mouse-is-over cb-b))
+            (is (null (bm:active-tooltip-morph world)))
+            (is (null (bm::tooltip-morph hand)))
+            (is (null (bm::tooltip-position hand)))))))))
+
+;;; ======================= resize =============================================
+(test process-event-resize-updates-world-and-proportional-children
+      "Verify :resize updates *window-size*, world extent, and proportional children."
+      (with-fixture with-test-window (:greeting)
+        (let* ((world (bm:current-world))
+               (panel (make-instance 'bm:boxed-morph
+                                     :extent (make-instance 'bm:extent :x 100 :y 100)
+                                     :layout-spec (make-instance 'bm:layout-spec
+                                                                 :proportional-width 0.5
+                                                                 :proportional-height 0.5))))
+          (bm:add-morph world panel)
+          (process-event win :resize '(800 500))
+          (is (equal '(800 . 500) bm:*window-size*))
+          (is (= 800 (bm:x (bm:extent world))))
+          (is (= 500 (bm:y (bm:extent world))))
+          (is (= 400 (bm:x (bm:extent panel))))
+          (is (= 250 (bm:y (bm:extent panel)))))))
+
+(test resize-updates-damage-clamping-and-visibility-bounds
+  "Verify damage clamping and morph-visible-p track viewport changes after :resize."
+  (with-fixture with-test-window (:greeting)
+    (let* ((world (bm:current-world))
+           (m-700 (make-instance 'bm:boxed-morph
+                                 :location (make-instance 'bm:location :x 700 :y 20)
+                                 :extent (make-instance 'bm:extent :x 50 :y 40))))
+      (bm:add-morph world m-700)
+      ;; At 600x400: x=700..750 is offscreen, and (580, 390, 50, 40) clamps to w=20, h=10
+      (is-false (bm::morph-visible-p m-700 0 0))
+      (bm:clear-needs-redraw world)
+      (bm:record-damage-rect world 580 390 50 40)
+      (is (equal (first (bm:damage-recorder world))
+                 '(:x 580 :y 390 :w 20 :h 10)))
+
+      ;; After resize to 800x400: x=700..750 is visible, and (580, 390, 50, 40) keeps w=50 and clamps h=10
+      (process-event win :resize '(800 400))
+      (is-true (bm::morph-visible-p m-700 0 0))
+      (bm:clear-needs-redraw world)
+      (bm:record-damage-rect world 580 390 50 40)
+      (is (equal (first (bm:damage-recorder world))
+                 '(:x 580 :y 390 :w 50 :h 10))))))
+
+(test timer-demo-scene-steps-and-fires-alarm
+  "Verify :timer-demo steps periodically and updates banner when alarm is due."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (is (string= "Ticks: 0" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+
+      ;; Advance 500ms: first step runs, alarm not yet due
+      (process-event win :timeout (list (+ t0 500)))
+      (is (string= "Ticks: 1" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+
+      ;; Advance to +1500ms: alarm fires and updates banner
+      (process-event win :timeout (list (+ t0 1500)))
+      (is (string= "Alarm: fired!" (bm:contents banner))))))
+
+(test timer-demo-pause-resume-and-reset-controls
+  "Verify Pause/Resume gates stepping and Reset Timer resets ticks and re-arms alarm."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (toggle-btn (third (bm:submorphs view)))
+           (reset-btn (fourth (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (process-event win :timeout (list (+ t0 500)))
+      (is (= 1 (dm::tick-count status)))
+
+      ;; Pause stepping
+      (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (string= "Resume" (bm:label toggle-btn)))
+      (process-event win :timeout (list (+ t0 1000)))
+      (is (= 1 (dm::tick-count status)))
+
+      ;; Resume stepping and advance to alarm
+      (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (string= "Pause" (bm:label toggle-btn)))
+      (process-event win :timeout (list (+ t0 1500)))
+      (is (string= "Alarm: fired!" (bm:contents banner)))
+
+      ;; Reset timer and verify fresh alarm cycle
+      (multiple-value-bind (rx ry) (bm:morph-global-offset reset-btn)
+        (click-at win (+ rx 10) (+ ry 10)))
+      (is (= 0 (dm::tick-count status)))
+      (is (string= "Ticks: 0" (bm:contents status)))
+      (is (string= "Alarm: pending" (bm:contents banner)))
+      (process-event win :timeout (list (+ t0 3000)))
+      (is (string= "Alarm: fired!" (bm:contents banner))))))
+
+(defun step-timeout-event (win now-ms)
+  "Send a :timeout event at NOW-MS and return (VALUES REDRAW-CALLED-P DAMAGE-RECTS)."
+  (let ((redraw-called-p nil)
+        (captured-rects nil)
+        (orig-hook dm::*after-redraw-event-hook*)
+        (world (bm:current-world)))
+    (setf dm::*after-redraw-event-hook*
+          (lambda (lisp-window event &key detail)
+            (setf redraw-called-p t
+                  captured-rects (copy-tree (and world (bm:damage-recorder world))))
+            (funcall orig-hook lisp-window event :detail detail)))
+    (unwind-protect
+        (progn
+          (process-event win :timeout (list now-ms))
+          (values redraw-called-p captured-rects))
+      (setf dm::*after-redraw-event-hook* orig-hook))))
+
+(test process-event-timeout-end-to-end-damage-and-redraw
+  "Verify :timeout records morph damage, triggers redraw hook on updates, and stays quiet when idle."
+  (with-fixture with-test-window (:timer-demo)
+    (let* ((world (bm:current-world))
+           (view (first (bm:submorphs world)))
+           (status (first (bm:submorphs view)))
+           (banner (second (bm:submorphs view)))
+           (t0 (bm:morphic-now-ms)))
+      (bm:clear-needs-redraw world)
+
+      ;; No-op tick before 500ms interval: no damage and no redraw hook
+      (multiple-value-bind (redrawn-p rects)
+          (step-timeout-event win (+ t0 200))
+        (is-false redrawn-p)
+        (is (null rects))
+        (is (= 0 (dm::tick-count status))))
+
+      ;; Due step at +500ms: updates status, records its global damage rect, and calls redraw hook
+      (multiple-value-bind (sx sy) (bm:morph-global-offset status)
+        (let ((expected-status-rect (list :x sx :y sy
+                                          :w (bm:x (bm:extent status))
+                                          :h (bm:y (bm:extent status)))))
+          (multiple-value-bind (redrawn-p rects)
+              (step-timeout-event win (+ t0 500))
+            (is-true redrawn-p)
+            (is (equal (list expected-status-rect) rects))
+            (is (string= "Ticks: 1" (bm:contents status))))))
+
+      ;; Clear dirty rects, then advance to +1500ms so alarm fires and damages banner
+      (bm:clear-needs-redraw world)
+      (multiple-value-bind (bx by) (bm:morph-global-offset banner)
+        (let ((expected-banner-rect (list :x bx :y by
+                                          :w (bm:x (bm:extent banner))
+                                          :h (bm:y (bm:extent banner)))))
+          (multiple-value-bind (redrawn-p rects)
+              (step-timeout-event win (+ t0 1500))
+            (is-true redrawn-p)
+            (is (string= "Alarm: fired!" (bm:contents banner)))
+            (is-true (find expected-banner-rect rects :test #'equal))))))))
+
+(test render-world-uses-morph-color-or-default-grey
+  "Verify render-world paints world-morph's custom color or defaults to grey."
+  (let ((w-default (make-instance 'bm:world-morph))
+        (w-white   (make-instance 'bm:world-morph :color "white"))
+        (drawn-colors '()))
+    (let ((orig-fn (symbol-function 'bm::draw-box-rect)))
+      (setf (symbol-function 'bm::draw-box-rect)
+            (lambda (x y w h color)
+              (declare (ignore x y w h))
+              (push color drawn-colors)))
+      (unwind-protect
+           (progn
+             (bm:render-world w-default)
+             (bm:render-world w-white)
+             (is (equal '("white" "grey") drawn-colors)))
+        (setf (symbol-function 'bm::draw-box-rect) orig-fn)))))
+
+(test selection-menu-demo-selects-color-updates-ui-and-reopens
+  "Verify :selection-menu-demo picks a color, updates button/status/view, and reopens."
+  (with-fixture with-test-window (:selection-menu-demo)
+    (let* ((world (bm:current-world))
+           (menus (bm:active-menus world)))
+      (is (= 1 (length menus)))
+      (let* ((menu (first menus))
+             (items (remove-if-not (lambda (m) (typep m 'bm:menu-item-morph))
+                                   (bm:submorphs menu)))
+             (blue-item (find "The Blue dot" items :key #'bm:label :test #'string=))
+             (view (first (bm:submorphs world)))
+             (toolbar (first (bm:submorphs view)))
+             (status-label (second (bm:submorphs view)))
+             (select-btn (first (bm:submorphs toolbar))))
+        (is-true blue-item)
+        (is (string= "Select Color" (bm:label select-btn)))
+        (is (string= "" (bm:contents status-label)))
+
+        (multiple-value-bind (ix iy) (bm:morph-global-offset blue-item)
+          (click-at win (+ ix 6) (+ iy 6)))
+        (is (string= "blue" (bm:label select-btn)))
+        (is (string= "blue" (bm:color view)))
+        (is (string= "You selected The Blue dot." (bm:contents status-label)))
+        (is (null (bm:active-menus world)))
+
+        (multiple-value-bind (bx by) (bm:morph-global-offset select-btn)
+          (click-at win (+ bx 10) (+ by 10)))
+        (is (= 1 (length (bm:active-menus world))))))))
