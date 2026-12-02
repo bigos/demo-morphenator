@@ -52,7 +52,8 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
-  :menu-demo, :selection-menu-demo, :checkbox-demo, or :timer-demo.")
+  :menu-demo, :selection-menu-demo, :checkbox-demo, :user-interaction-demo,
+  or :timer-demo.")
 
 (defgeneric init-gui (model))
 
@@ -548,6 +549,10 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     world))
 
 ;;; ================= user interaction demo ====================================
+(defparameter *balloon-image-path*
+  (asdf:system-relative-pathname :demo-morphenator "assets/hot-air-baloon.png")
+  "Path to the hot air balloon PNG asset.")
+
 (defclass/std user-interaction-model (greeting-model)
   ((first-name :std "")
    (last-name :std ""))
@@ -600,9 +605,11 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
     (let ((world
             (with-scene-world (w view :h-align :center :separation 12)
               (setf (color view) "light gray")
-              (let* ((balloon-placeholder
-                       (make-instance 'boxed-morph
-                                      :color "sky blue"
+              (let* ((img-file (and *balloon-image-path* (probe-file *balloon-image-path*)))
+                     (balloon-morph
+                       (make-instance 'image-morph
+                                      :color (if img-file nil "sky blue")
+                                      :image-path (and img-file (namestring img-file))
                                       :extent (make-instance 'extent :x 90 :y 110)))
                      (first-row
                        (make-labeled-entry-row
@@ -629,7 +636,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                                       :color nil
                                       :font '(:family "Ubuntu Mono" :size 16 :color "black")
                                       :contents (lambda () (greeted ui-model)))))
-                (add-morph view balloon-placeholder)
+                (add-morph view balloon-morph)
                 (add-morph view first-row)
                 (add-morph view last-row)
                 (add-morph view greet-btn)
