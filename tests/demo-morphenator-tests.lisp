@@ -78,7 +78,9 @@
          (win (dm:main :testing t)))
     (process-event win :resize '(600 400))
     (unwind-protect (&body)
-      (setf bm:*basic-morphenator-model* nil
+      (setf gui-app:*client* nil
+            gui-app:*lisp-app* nil
+            bm:*basic-morphenator-model* nil
             boxes:*model* nil
             bm:*environment* nil
             bm:*window-size* nil))))

@@ -103,10 +103,8 @@
 
 (defun handle-window-resize (lisp-window w h)
   (gui-window:window-resize w h lisp-window)
-  (when (fboundp '(setf width))
-    (ignore-errors (setf (width lisp-window) w)))
-  (when (fboundp '(setf height))
-    (ignore-errors (setf (height lisp-window) h)))
+  (setf (width lisp-window) w
+        (height lisp-window) h)
 
   (setf *window-size* (cons w h))
   (let ((world (current-world)))
@@ -116,6 +114,9 @@
 
 (defun dispatch-mouse-button (event args)
   (destructuring-bind ((button x y)) args
+    (case event
+      (:pressed  (gui-app:mouse-button-pressed button))
+      (:released (gui-app:mouse-button-released button)))
     (let ((target (or (find-the-morph x y)
                       (current-world))))
       (when target
@@ -279,7 +280,7 @@
 (defun start-testing-window ()
   (let ((experimental-window (make-instance 'basic-morphenator-window)))
     (setf *environment* :testing
-          (gui-window::gir-window experimental-window) :testing
+          (gui-window:gir-window experimental-window) :testing
           gui-app:*lisp-app* (gui-app:make-lisp-app nil))
     (gui-window-gtk:window-creation-from-simulation :testing experimental-window)
     experimental-window))
