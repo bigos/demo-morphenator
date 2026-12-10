@@ -170,20 +170,16 @@ cannot see."
                   (list keyval keycode keymods))))
 
 (test ctrl-a-select-all-via-gtk-translation
-  "Verify Ctrl+A reaches HANDLE-KEY-PRESSED as :CONTROL after TRANSLATE-KEY-ARGS.
+      "Verify Ctrl+A reaches HANDLE-KEY-PRESSED as :CTRL after TRANSLATE-KEY-ARGS.
+  This test catches a regression where TRANSLATE-KEY-ARGS emits the wrong
+  keyword -- a bug that the direct-dispatch tests below cannot detect
+  because they call PROCESS-EVENT with modifiers already spelled :CTRL,
+  bypassing the translation layer that GTK actually uses.
 
-This test would catch a regression where TRANSLATE-KEY-ARGS emits the
-wrong keyword (e.g. :CTRL instead of :CONTROL) -- a bug that the
-direct-dispatch tests below cannot detect because they call PROCESS-EVENT
-with modifiers already spelled :CONTROL, bypassing the translation layer
-that GTK actually uses.
-
-NOTE: as of the current source, TRANSLATE-KEY-ARGS emits :CTRL (not
-:CONTROL) while HANDLE-KEY-PRESSED looks for :CONTROL, so this test
-currently fails.  That is the correct behavior -- it is a regression test
-for a real bug in the live GUI path, not a bug in the test.  Fix either
-TRANSLATE-KEY-ARGS (to emit :CONTROL) or HANDLE-KEY-PRESSED (to accept
-both :CTRL and :CONTROL), and this test will pass."
+  The modifier keyword must stay in sync between GUI-WINDOW-GTK:TRANSLATE-
+  KEY-ARGS (which emits it) and DEMO-MORPHENATOR:HANDLE-KEY-PRESSED (which
+  consumes it).  If one side is renamed, this test fails and points at the
+  mismatch."
   (with-fixture with-test-window (:greeting)
     (let* ((world (bm:current-world))
            (tm (bm:find-text-morph world)))

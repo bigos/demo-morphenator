@@ -2,6 +2,9 @@
   (:use #:cl #:basic-morphenator)
   (:shadowing-import-from #:basic-morphenator #:step)
   (:import-from #:defclass-std #:defclass/std)
+  (:import-from #:boxes
+                width
+                height)
   (:local-nicknames (#:bm #:basic-morphenator)
                     (#:dm #:demo-morphenator))
   (:export
