@@ -1109,3 +1109,18 @@ cannot see."
         (multiple-value-bind (bx by) (bm:morph-global-offset select-btn)
           (click-at win (+ bx 10) (+ by 10)))
         (is (= 1 (length (bm:active-menus world))))))))
+
+(test greeting-label-expands-for-long-text
+      "Verify greeting-label width grows so long greeted text stays within its yellow box."
+      (with-fixture with-test-window (:greeting)
+        (let* ((model (bm:the-model))
+               (world (bm:current-world))
+               (view (first (bm:submorphs world)))
+               (greeting-lbl (second (bm:submorphs view)))
+               (initial-w (bm:x (bm:extent greeting-lbl)))
+               (long-msg "Ala ma kota, a Ola ma psa. Azor to pies Ali. ale ala me tez psa. As to pies Ali."))
+          (setf (dm:entered model) long-msg)
+          (dm:greet-me model)
+          (is (> (bm:x (bm:extent greeting-lbl)) initial-w))
+          (is (>= (bm:x (bm:extent greeting-lbl))
+                  (ceiling (bm:safe-text-advance-width greeting-lbl long-msg)))))))
