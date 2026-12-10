@@ -551,8 +551,8 @@ cannot see."
         (is (typep world 'bm:world-morph))
         (is-true (bm:submorphs world))))))
 
-;;; NOTE: the Ctrl+A dispatch below passes (:CONTROL) directly to PROCESS-EVENT.
-;;; That works at this layer because HANDLE-KEY-PRESSED looks for :CONTROL --
+;;; NOTE: the Ctrl+A dispatch below passes (:CTRL) directly to PROCESS-EVENT.
+;;; That works at this layer because HANDLE-KEY-PRESSED looks for :CTRL --
 ;;; but it does NOT exercise TRANSLATE-KEY-ARGS, which is what the real GTK
 ;;; event pathway uses.  See CTRL-A-SELECT-ALL-VIA-GTK-TRANSLATION above for
 ;;; the test that actually covers the translation layer.
