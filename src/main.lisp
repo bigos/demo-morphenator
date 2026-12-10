@@ -248,12 +248,18 @@
 
 ;;; ------------- main GUI ------------------------------------------------------
 (defun configure-gui-hooks ()
-  (setf gui-drawing:*client-fn-draw-objects* 'demo-morphenator:draw-window
-        gui-window-gtk:*client-fn-menu-bar*  'demo-morphenator:menu-bar
-        gui-events:*client-fn-process-event* 'demo-morphenator:process-event
-        gui-window-gtk:*initial-window-width*  600
-        gui-window-gtk:*initial-window-height* 400
-        gui-window-gtk:*initial-title*         (scene-window-title)))
+  (setf
+   gui-app:*client* (make-instance 'gui-app:client
+                                   :process-event 'demo-morphenator:process-event
+                                   :draw          'demo-morphenator:draw-window
+                                   :menu-bar      'demo-morphenator:menu-bar
+                                   :open-file     nil
+                                   :cancel-open   nil
+                                   :save-file     nil
+                                   :cancel-save   nil)
+   gui-window-gtk:*initial-window-width*  600
+   gui-window-gtk:*initial-window-height* 400
+   gui-window-gtk:*initial-title*         (scene-window-title)))
 
 (defun scene-window-title ()
   (case *scene*
