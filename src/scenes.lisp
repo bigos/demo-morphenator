@@ -48,7 +48,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
      ,world-var))
 
 ;;; ================= init gui =================================================
-(defparameter *scene* :greeting
+(defparameter *scene* :list-demo
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
