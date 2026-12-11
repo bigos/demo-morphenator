@@ -1261,3 +1261,103 @@ and clicking Delete Selected Color removes it and updates selection."
           (click-at win (+ dx 10) (+ dy 10)))
         (is (= initial-count (length (dm::colors (bm:the-model)))))
         (is-false (member "teal" (dm::colors (bm:the-model)) :test #'string=))))))
+
+(test list-demo-keyboard-selection-records-and-flushes-damage
+  "Verify pressing Down in :list-demo records non-empty damage rects and flushes
+them through *after-redraw-event-hook* to gui-drawing:*last-damage-rects*."
+  (with-fixture with-test-window (:list-demo)
+    (multiple-value-bind (world view color-list entry-row new-color-entry add-btn delete-btn selected-label)
+        (list-demo-parts)
+      (declare (ignore view entry-row new-color-entry add-btn delete-btn selected-label))
+      (setf (bm:world-keyboard-focus world) color-list)
+      (bm:clear-needs-redraw world)
+      (multiple-value-bind (redrawn-p pre-flush-rects seen-during-draw)
+          (capture-flushed-damage-event
+           win
+           (lambda ()
+             (process-event win :key-pressed '("" "Down" 0 nil))))
+        (is-true redrawn-p)
+        (is-true (consp pre-flush-rects))
+        (is (equal pre-flush-rects seen-during-draw))
+        (is-false (bm:world-needs-redraw-p world))
+        (is (null (bm:damage-recorder world)))
+        (is (null (gui-window:pending-damage win)))))))
+
+(test list-demo-add-and-delete-flush-damage-and-clear-state
+  "Verify adding and deleting a color in :list-demo triggers redraw, flushes
+damage rects, and leaves world and window damage state clean."
+  (with-fixture with-test-window (:list-demo)
+    (multiple-value-bind (world view color-list entry-row new-color-entry add-btn delete-btn selected-label)
+        (list-demo-parts)
+      (declare (ignore view color-list entry-row selected-label))
+      (let ((model (bm:the-model)))
+        (multiple-value-bind (ex ey) (bm:morph-global-offset new-color-entry)
+          (click-at win (+ ex 8) (+ ey 8)))
+        (dolist (ch '("c" "y" "a" "n"))
+          (process-event win :key-pressed (list ch ch 0 nil)))
+        (is-true (dm::list-demo-can-add-p model))
+
+        (bm:clear-needs-redraw world)
+        (multiple-value-bind (ax ay) (bm:morph-global-offset add-btn)
+          (multiple-value-bind (redrawn-p pre-flush-rects seen-during-draw)
+              (capture-flushed-damage-event
+               win
+               (lambda ()
+                 (click-at win (+ ax 8) (+ ay 8))))
+            (is-true redrawn-p)
+            (is-true (consp pre-flush-rects))
+            (is (equal pre-flush-rects seen-during-draw))
+            (is-false (bm:world-needs-redraw-p world))
+            (is (null (bm:damage-recorder world)))
+            (is (null (gui-window:pending-damage win)))))
+
+        (bm:clear-needs-redraw world)
+        (multiple-value-bind (dx dy) (bm:morph-global-offset delete-btn)
+          (multiple-value-bind (redrawn-p pre-flush-rects seen-during-draw)
+              (capture-flushed-damage-event
+               win
+               (lambda ()
+                 (click-at win (+ dx 10) (+ dy 10))))
+            (is-true redrawn-p)
+            (is-true (consp pre-flush-rects))
+            (is (equal pre-flush-rects seen-during-draw))
+            (is-false (bm:world-needs-redraw-p world))
+            (is (null (bm:damage-recorder world)))
+            (is (null (gui-window:pending-damage win)))))))))
+
+(defun capture-flushed-damage-event (win fn)
+  "Invoke FN while capturing *after-redraw-event-hook* redraws, damage rects
+recorded before flushing, and gui-drawing:*last-damage-rects* observed during draw."
+  (declare (ignore win))
+  (let* ((world (bm:current-world))
+         (orig-hook dm::*after-redraw-event-hook*)
+         (orig-draw (gui-app:client-draw gui-app:*client*))
+         (redraw-called-p nil)
+         (pre-flush-rects nil)
+         (seen-during-draw :not-called))
+    (setf (gui-app:client-draw gui-app:*client*)
+          (lambda (w)
+            (when gui-drawing:*last-damage-rects*
+              (setf seen-during-draw (copy-tree gui-drawing:*last-damage-rects*)))
+            (when orig-draw
+              (funcall orig-draw w))))
+    (setf dm::*after-redraw-event-hook*
+          (lambda (lisp-window event &key detail)
+            (declare (ignore event detail))
+            (setf redraw-called-p t)
+            (let ((recorded (and world (bm:damage-recorder world))))
+              (when recorded
+                (setf pre-flush-rects (copy-tree recorded)))
+              (when (and world lisp-window
+                         (or recorded
+                             (bm:world-needs-redraw-p world)
+                             (gui-window:pending-damage lisp-window)))
+                (when recorded
+                  (bm:flush-world-damage-to-window world lisp-window))
+                (gui-window:redraw-canvas lisp-window)))))
+    (unwind-protect
+         (progn
+           (funcall fn)
+           (values redraw-called-p pre-flush-rects seen-during-draw))
+      (setf dm::*after-redraw-event-hook* orig-hook
+            (gui-app:client-draw gui-app:*client*) orig-draw))))
