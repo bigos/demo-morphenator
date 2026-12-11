@@ -11,7 +11,9 @@
 (defvar *after-redraw-event-hook*
   (lambda (lisp-window event &key detail)
     (declare (ignore event detail))
-    (gui-window:redraw-canvas lisp-window))
+    (let ((w (bm:current-world)))
+      (unless (and w (bm:flush-world-damage-to-window w lisp-window))
+        (gui-window:redraw-canvas lisp-window))))
   "Called when PROCESS-EVENT determines a redraw is needed.")
 
 (defun handle-alt-shortcut (entered model text-morph)
