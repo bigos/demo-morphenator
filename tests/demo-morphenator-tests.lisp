@@ -1182,3 +1182,82 @@ and clears needs-redraw-p."
             boxes:*model* nil
             bm:*environment* nil
             bm:*window-size* nil))))
+(defun list-demo-parts ()
+  "Return (VALUES WORLD VIEW COLOR-LIST ENTRY-ROW NEW-COLOR-ENTRY ADD-BTN DELETE-BTN SELECTED-LABEL)
+for the current :list-demo scene."
+  (let* ((world (bm:current-world))
+         (view (first (bm:submorphs world)))
+         (submorphs (bm:submorphs view))
+         (color-list (first submorphs))
+         (entry-row (second submorphs))
+         (delete-btn (third submorphs))
+         (selected-label (fourth submorphs))
+         (row-subs (bm:submorphs entry-row))
+         (new-color-entry (first row-subs))
+         (add-btn (second row-subs)))
+    (values world view color-list entry-row new-color-entry add-btn delete-btn selected-label)))
+
+(test list-demo-initial-state-and-keyboard-navigation
+  "Verify :list-demo initializes selection, navigates with arrow/home/end keys,
+and marks world damage on selection change."
+  (with-fixture with-test-window (:list-demo)
+    (is (string= "List Demo" (dm:scene-window-title)))
+    (multiple-value-bind (world view color-list entry-row new-color-entry add-btn delete-btn selected-label)
+        (list-demo-parts)
+      (declare (ignore entry-row new-color-entry add-btn delete-btn))
+      (let ((model (bm:the-model)))
+        (is (typep model 'dm::list-demo-model))
+        (is (typep color-list 'bm:pluggable-list-morph))
+        (is (= 1 (bm:list-selected-index color-list)))
+        (is (string= "blue" (bm:color view)))
+        (is (string= "You selected blue." (bm::label-text selected-label)))
+
+        ;; Focus the list and step down with Down arrow
+        (setf (bm:world-keyboard-focus world) color-list)
+        (bm:clear-needs-redraw world)
+        (process-event win :key-pressed '("" "Down" 0 nil))
+        (is (= 2 (bm:list-selected-index color-list)))
+        (is (string= "green" (bm:color view)))
+        (is (string= "You selected green." (bm::label-text selected-label)))
+        (is-true (bm:world-needs-redraw-p world))
+        (is-true (consp (bm:damage-recorder world)))
+
+        ;; Jump to end with End key
+        (process-event win :key-pressed '("" "End" 0 nil))
+        (is (= (length (bm:list-items color-list))
+               (bm:list-selected-index color-list)))
+        (is (string= "yellow" (bm:color view)))
+
+        ;; Jump back to start with Home key
+        (process-event win :key-pressed '("" "Home" 0 nil))
+        (is (= 1 (bm:list-selected-index color-list)))
+        (is (string= "blue" (bm:color view)))))))
+
+(test list-demo-add-and-delete-colors-updates-list-and-view
+  "Verify typing a new color and clicking Add appends and selects it,
+and clicking Delete Selected Color removes it and updates selection."
+  (with-fixture with-test-window (:list-demo)
+    (multiple-value-bind (world view color-list entry-row new-color-entry add-btn delete-btn selected-label)
+        (list-demo-parts)
+      (declare (ignore world entry-row))
+      (let ((initial-count (length (dm::colors (bm:the-model)))))
+        ;; Focus text entry, type "teal", and click Add
+        (multiple-value-bind (ex ey) (bm:morph-global-offset new-color-entry)
+          (click-at win (+ ex 8) (+ ey 8)))
+        (dolist (ch '("t" "e" "a" "l"))
+          (process-event win :key-pressed (list ch ch 0 nil)))
+        (is-true (dm::list-demo-can-add-p (bm:the-model)))
+
+        (multiple-value-bind (ax ay) (bm:morph-global-offset add-btn)
+          (click-at win (+ ax 8) (+ ay 8)))
+        (is (= (1+ initial-count) (length (dm::colors (bm:the-model)))))
+        (is (string= "teal" (nth (1- (bm:list-selected-index color-list))
+                                 (dm::colors (bm:the-model)))))
+        (is (string= "teal" (bm:color view)))
+        (is (string= "You selected teal." (bm::label-text selected-label)))
+
+        ;; Click Delete Selected Color to remove "teal"
+        (multiple-value-bind (dx dy) (bm:morph-global-offset delete-btn)
+          (click-at win (+ dx 10) (+ dy 10)))
+        (is (= initial-count (length (dm::colors (bm:the-model)))))
+        (is-false (member "teal" (dm::colors (bm:the-model)) :test #'string=))))))
