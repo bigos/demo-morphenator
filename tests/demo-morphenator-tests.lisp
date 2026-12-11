@@ -1127,9 +1127,16 @@ cannot see."
 
 (test default-after-redraw-hook-flushes-world-damage-rects
   "Verify the default *after-redraw-event-hook* in demo-morphenator flushes
-recorded damage rects to gui-drawing:*last-damage-rects* and clears world damage state."
+recorded damage rects to gui-drawing:*last-damage-rects* during redraw and clears world damage state."
   (let* ((dm:*scene* :timer-demo)
-         (win (dm:main :testing t)))
+         (win (dm:main :testing t))
+         (orig-draw (gui-app:client-draw gui-app:*client*))
+         (seen-rects-during-draw :not-called))
+    (setf (gui-app:client-draw gui-app:*client*)
+          (lambda (w)
+            (setf seen-rects-during-draw gui-drawing:*last-damage-rects*)
+            (when orig-draw
+              (funcall orig-draw w))))
     (unwind-protect
          (progn
            (process-event win :resize '(600 400))
@@ -1142,8 +1149,7 @@ recorded damage rects to gui-drawing:*last-damage-rects* and clears world damage
                                           :w (bm:x (bm:extent status))
                                           :h (bm:y (bm:extent status)))))
                  (process-event win :timeout (list (+ t0 500)))
-                 (is (equal (list expected-rect)
-                            gui-drawing:*last-damage-rects*))
+                 (is (equal (list expected-rect) seen-rects-during-draw))
                  (is-false (bm:world-needs-redraw-p world))
                  (is (null (bm:damage-recorder world)))
                  (is (null (gui-window:pending-damage win)))))))
