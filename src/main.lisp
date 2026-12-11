@@ -193,8 +193,9 @@
        (unless (eq event :key-released)
          (warn "not handled event ~S ~S" event args))))
 
-    (when (or changed-p (world-needs-redraw-p))
-      (funcall *after-redraw-event-hook* lisp-window event))))
+    (let ((w (current-world)))
+      (when (or changed-p (and w (world-needs-redraw-p w)))
+        (funcall *after-redraw-event-hook* lisp-window event)))))
 
 ;;; ============================================================================
 (defmethod draw-window ((window basic-morphenator-window))

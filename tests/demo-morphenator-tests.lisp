@@ -1124,3 +1124,55 @@ cannot see."
           (is (> (bm:x (bm:extent greeting-lbl)) initial-w))
           (is (>= (bm:x (bm:extent greeting-lbl))
                   (ceiling (bm:safe-text-advance-width greeting-lbl long-msg)))))))
+
+(test default-after-redraw-hook-flushes-world-damage-rects
+  "Verify the default *after-redraw-event-hook* in demo-morphenator flushes
+recorded damage rects to gui-drawing:*last-damage-rects* and clears world damage state."
+  (let* ((dm:*scene* :timer-demo)
+         (win (dm:main :testing t)))
+    (unwind-protect
+         (progn
+           (process-event win :resize '(600 400))
+           (let* ((world (bm:current-world))
+                  (view (first (bm:submorphs world)))
+                  (status (first (bm:submorphs view)))
+                  (t0 (bm:morphic-now-ms)))
+             (multiple-value-bind (sx sy) (bm:morph-global-offset status)
+               (let ((expected-rect (list :x sx :y sy
+                                          :w (bm:x (bm:extent status))
+                                          :h (bm:y (bm:extent status)))))
+                 (process-event win :timeout (list (+ t0 500)))
+                 (is (equal (list expected-rect)
+                            gui-drawing:*last-damage-rects*))
+                 (is-false (bm:world-needs-redraw-p world))
+                 (is (null (bm:damage-recorder world)))
+                 (is (null (gui-window:pending-damage win)))))))
+      (setf gui-app:*client* nil
+            gui-app:*lisp-app* nil
+            bm:*basic-morphenator-model* nil
+            boxes:*model* nil
+            bm:*environment* nil
+            bm:*window-size* nil))))
+
+(test default-after-redraw-hook-handles-flagged-full-redraw
+  "Verify flagged redraw without recorded rects triggers a full redraw (NIL last-damage-rects)
+and clears needs-redraw-p."
+  (let* ((dm:*scene* :greeting)
+         (win (dm:main :testing t)))
+    (unwind-protect
+         (progn
+           (process-event win :resize '(600 400))
+           (let ((world (bm:current-world)))
+             (bm:clear-needs-redraw world)
+             (bm:mark-needs-redraw world)
+             (setf (bm:damage-recorder world) nil)
+             (process-event win :timeout '(0))
+             (is (null gui-drawing:*last-damage-rects*))
+             (is-false (bm:world-needs-redraw-p world))
+             (is (null (gui-window:pending-damage win)))))
+      (setf gui-app:*client* nil
+            gui-app:*lisp-app* nil
+            bm:*basic-morphenator-model* nil
+            boxes:*model* nil
+            bm:*environment* nil
+            bm:*window-size* nil))))
