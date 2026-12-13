@@ -76,7 +76,7 @@
          (*snapshot-step* 0)
          (dm::*after-redraw-event-hook* #'record-test-snapshot)
          (win (dm:main :testing t)))
-    (process-event win :resize '(600 400))
+    (process-event win :resize 600 400)
     (unwind-protect (&body)
       (setf gui-app:*client* nil
             gui-app:*lisp-app* nil
@@ -96,19 +96,19 @@
       (is (null (bm:active-text-morph)))
 
       ;; Unfocused typing should not mutate the text morph or model
-      (process-event win :key-pressed '("X" "X" 0 nil))
+      (process-event win :key-pressed "X" "X" 0 nil)
       (is (string= "" (bm:widget-text tm)))
       (is (string= "" (dm:entered model)))
 
       ;; Focus the text-model-morph and type
       (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
-      (process-event win :key-pressed '("H" "H" 0 nil))
-      (process-event win :key-pressed '("i" "i" 0 nil))
+      (process-event win :key-pressed "H" "H" 0 nil)
+      (process-event win :key-pressed "i" "i" 0 nil)
       (is (string= "Hi" (bm:widget-text tm)))
 
       ;; Trigger greeting via Return
-      (process-event win :key-pressed '("" "Return" 0 nil))
+      (process-event win :key-pressed "" "Return" 0 nil)
       (is (string= "Hi" (dm:greeted model))))))
 
 (test greeting-button-greets-model-and-alt-g-is-noop
@@ -132,7 +132,7 @@
 
       ;; Alt+g is no longer a shortcut, so greeted remains "Grace"
       (setf (dm:entered model) "Alan")
-      (process-event win :key-pressed '("g" "g" 0 (:ALT)))
+      (process-event win :key-pressed "g" "g" 0 '(:ALT))
       (is (string= "Grace" (dm:greeted model))))))
 
 (test alt-backspace-and-left-reach-text-morph
@@ -145,16 +145,16 @@
             (bm:cursor-pos tm) 3)
 
       ;; Alt+Backspace -> delete before cursor
-      (process-event win :key-pressed '("" "BackSpace" 0 (:ALT)))
+      (process-event win :key-pressed "" "BackSpace" 0 '(:ALT))
       (is (string= "ab" (bm:widget-text tm)))
       (is (= 2 (bm:cursor-pos tm)))
 
       ;; Alt+Left -> move cursor
-      (process-event win :key-pressed '("" "Left" 0 (:ALT)))
+      (process-event win :key-pressed "" "Left" 0 '(:ALT))
       (is (= 1 (bm:cursor-pos tm)))
 
       ;; Alt+x -> no-op, text unchanged
-      (process-event win :key-pressed '("x" "x" 0 (:ALT)))
+      (process-event win :key-pressed "x" "x" 0 '(:ALT))
       (is (string= "ab" (bm:widget-text tm))))))
 
 ;;; ---- NEW: exercise the real GTK key-translation pathway --------------------
@@ -165,9 +165,9 @@ the result via PROCESS-EVENT.  This mirrors the path taken by a real GTK
 key event and is what catches bugs in the translation layer that direct
 PROCESS-EVENT calls (which pass modifiers already in canonical form)
 cannot see."
-  (process-event win :key-pressed
-                 (gui-window-gtk::translate-key-args
-                  (list keyval keycode keymods))))
+  (apply #'process-event win :key-pressed
+         (gui-window-gtk::translate-key-args
+          (list keyval keycode keymods))))
 
 (test ctrl-a-select-all-via-gtk-translation
       "Verify Ctrl+A reaches HANDLE-KEY-PRESSED as :CTRL after TRANSLATE-KEY-ARGS.
@@ -225,11 +225,11 @@ cannot see."
       (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
 
-      (process-event win :pressed '(1 20 20))
+      (process-event win :pressed 1 20 20)
       (is (null (bm:world-keyboard-focus world)))
       (is (null (bm:active-text-morph)))
 
-      (process-event win :key-pressed '("Z" "Z" 0 nil))
+      (process-event win :key-pressed "Z" "Z" 0 nil)
       (is (string= "" (bm:widget-text tm))))))
 
 (test clicking-empty-world-clears-text-focus
@@ -246,11 +246,11 @@ cannot see."
       (setf (bm:world-keyboard-focus world) tm)
       (is (eq tm (bm:active-text-morph)))
 
-      (process-event win :pressed '(1 30 260))
+      (process-event win :pressed 1 30 260)
       (is (null (bm:world-keyboard-focus world)))
       (is (null (bm:active-text-morph)))
 
-      (process-event win :key-pressed '("Q" "Q" 0 nil))
+      (process-event win :key-pressed "Q" "Q" 0 nil)
       (is (string= "" (bm:widget-text tm))))))
 
 (test text-drag-selection-updates-cursor-and-selection
@@ -274,17 +274,17 @@ cannot see."
                (drag-target  (- (/ (+ w4 w5) 2.0) 0.5))
                (press-x (+ dx pad press-target (- (bm:scroll-x tm))))
                (drag-x  (+ dx pad drag-target  (- (bm:scroll-x tm)))))
-          (process-event win :pressed (list 1 press-x mid-y))
+          (process-event win :pressed 1 press-x mid-y)
           (is (eq tm (bm:world-keyboard-focus world)))
           (is (= 1 (bm:cursor-pos tm)))
           (is (= 1 (bm:selection-start tm)))
           (is-true (bm:is-selecting tm))
 
-          (process-event win :motion (list drag-x mid-y))
+          (process-event win :motion drag-x mid-y)
           (is (= 4 (bm:cursor-pos tm)))
           (is (= 1 (bm:selection-start tm)))
 
-          (process-event win :released (list 1 drag-x mid-y))
+          (process-event win :released 1 drag-x mid-y)
           (is-false (bm:is-selecting tm))
           (is (= 1 (bm:selection-start tm)))
           (is (= 4 (bm:cursor-pos tm))))))))
@@ -382,13 +382,13 @@ cannot see."
       (bm:add-morph world btn)
       (setf (dm:entered model) "Grace")
 
-      (process-event win :pressed '(1 20 20))
+      (process-event win :pressed 1 20 20)
       (is-true (bm::is-pressed btn))
       (is (eq btn (bm:pressed-morph world)))
       (is (= 0 press-count))
       (is (equal initial-greeted (dm:greeted model)))
 
-      (process-event win :released '(1 350 350))
+      (process-event win :released 1 350 350)
       (is-false (bm::is-pressed btn))
       (is (null (bm:pressed-morph world)))
       (is (= 0 press-count))
@@ -421,9 +421,9 @@ cannot see."
       (bm:clear-needs-redraw world)
       (is-false (bm:world-needs-redraw-p world))
 
-      (process-event win :timeout '(0))
+      (process-event win :timeout 0)
       (is-false (bm:world-needs-redraw-p world))
-      (process-event win :key-pressed '("x" "x" 0 nil))
+      (process-event win :key-pressed "x" "x" 0 nil)
       (is-false (bm:world-needs-redraw-p world)))))
 
 (test morph-visible-p-culls-offscreen-and-keeps-visible
@@ -583,7 +583,7 @@ cannot see."
         (click-at win (+ fx 8) (+ fy 8)))
       (is (eq first-entry (bm:world-keyboard-focus world)))
       (dolist (ch '("M" "a" "r" "k"))
-        (process-event win :key-pressed (list ch ch 0 nil)))
+        (process-event win :key-pressed ch ch 0 nil))
       (is (string= "Mark" (dm::first-name model)))
 
       ;; Focus Last Name entry by clicking it and type "Volkmann"
@@ -591,7 +591,7 @@ cannot see."
         (click-at win (+ lx 8) (+ ly 8)))
       (is (eq last-entry (bm:world-keyboard-focus world)))
       (dolist (ch '("V" "o" "l" "k" "m" "a" "n" "n"))
-        (process-event win :key-pressed (list ch ch 0 nil)))
+        (process-event win :key-pressed ch ch 0 nil))
       (is (string= "Volkmann" (dm::last-name model)))
 
       ;; Click Greet button and verify greeted text
@@ -606,10 +606,10 @@ cannot see."
       ;; Update Last Name and verify Return triggers greet-me
       (multiple-value-bind (lx ly) (bm:morph-global-offset last-entry)
         (click-at win (+ lx 8) (+ ly 8)))
-      (process-event win :key-pressed '("a" "a" 0 (:CTRL)))
+      (process-event win :key-pressed "a" "a" 0 '(:CTRL))
       (dolist (ch '("T" "w" "a" "i" "n"))
-        (process-event win :key-pressed (list ch ch 0 nil)))
-      (process-event win :key-pressed '("" "Return" 0 nil))
+        (process-event win :key-pressed ch ch 0 nil))
+      (process-event win :key-pressed "" "Return" 0 nil)
       (bm:refresh-world-labels world)
       (is (string= "Hello Mark Twain!" (dm:greeted model)))
       (let ((out-val (bm:contents output-lbl)))
@@ -631,7 +631,7 @@ cannot see."
         (let ((cx (+ bx 10))
               (cy (+ by 10)))
           ;; Hovering activates the button's tooltip
-          (process-event win :motion (list cx cy))
+          (process-event win :motion cx cy)
           (is (eq btn (bm:active-tooltip-morph world)))
 
           ;; Clicking toggles background color from pink -> light blue -> pink
@@ -687,7 +687,7 @@ cannot see."
         (is (= 50  (bm:x (bm:extent b1))))
         (is (= 390 (bm:x (bm:extent b2))))
         (is (= 100 (bm:x (bm:extent b3))))
-        (process-event win :resize '(800 400))
+        (process-event win :resize 800 400)
         ;; Resized width: 800; row = 780; inner-w = 760 -> b2 = 760 - 150 - 20 = 590
         (is (= 590 (bm:x (bm:extent b2)))))))
 
@@ -701,7 +701,7 @@ cannot see."
         (is (= 100 (bm:x (bm:extent b3))))
         (let ((initial-gap (- (bm:x (bm:location b2))
                               (+ (bm:x (bm:location b1)) (bm:x (bm:extent b1))))))
-          (process-event win :resize '(800 400))
+          (process-event win :resize 800 400)
           (let ((new-gap (- (bm:x (bm:location b2))
                             (+ (bm:x (bm:location b1)) (bm:x (bm:extent b1))))))
             (is (= 50  (bm:x (bm:extent b1))))
@@ -762,13 +762,13 @@ cannot see."
               (x2 (+ bx 25))
               (y2 (+ by 15)))
           ;; First entry anchors tooltip and marks redraw
-          (process-event win :motion (list x1 y1))
+          (process-event win :motion x1 y1)
           (is (eq btn (bm:active-tooltip-morph world)))
           (is (equal (cons x1 y1) (bm::tooltip-position hand)))
 
           ;; Clear redraw flag, then move within the same button
           (bm:clear-needs-redraw world)
-          (process-event win :motion (list x2 y2))
+          (process-event win :motion x2 y2)
           (is (equal (cons x1 y1) (bm::tooltip-position hand)))
           (is-false (bm:world-needs-redraw-p world)))))))
 
@@ -835,14 +835,14 @@ cannot see."
                   (y1 (+ ay 6))
                   (x2 (+ bx 6))
                   (y2 (+ by 6)))
-              (process-event win :motion (list x1 y1))
+              (process-event win :motion x1 y1)
               (is-true (bm::mouse-is-over cb-a))
               (is-false (bm::mouse-is-over cb-b))
               (is (eq cb-a (bm:active-tooltip-morph world)))
               (is (equal (cons x1 y1)
                          (bm::tooltip-position (bm:active-hand world))))
 
-              (process-event win :motion (list x2 y2))
+              (process-event win :motion x2 y2)
               (is-false (bm::mouse-is-over cb-a))
               (is-true (bm::mouse-is-over cb-b))
               (is (eq cb-b (bm:active-tooltip-morph world)))
@@ -860,8 +860,8 @@ cannot see."
 
 (defun click-at (win x y &optional (button 1))
   "Simulate a mouse button press and release at (X, Y) on WIN."
-  (process-event win :pressed (list button x y))
-  (process-event win :released (list button x y)))
+  (process-event win :pressed button x y)
+  (process-event win :released button x y))
 
 (test motion-enter-and-leaving-to-empty-space-clears-tooltip
   "Verify :motion-enter activates hover/tooltip and moving to empty space clears them."
@@ -878,13 +878,13 @@ cannot see."
                   ;; Pick a point inside view/world well clear of panel (320x130)
                   (empty-x 550)
                   (empty-y 350))
-              (process-event win :motion-enter (list hover-x hover-y))
+              (process-event win :motion-enter hover-x hover-y)
               (is-true (bm::mouse-is-over cb-a))
               (is (eq cb-a (bm:active-tooltip-morph world)))
               (is (eq cb-a (bm::tooltip-morph hand)))
               (is (equal (cons hover-x hover-y) (bm::tooltip-position hand)))
 
-              (process-event win :motion (list empty-x empty-y))
+              (process-event win :motion empty-x empty-y)
               (is-false (bm::mouse-is-over cb-a))
               (is (null (bm:active-tooltip-morph world)))
               (is (null (bm::tooltip-morph hand)))
@@ -900,7 +900,7 @@ cannot see."
         (destructuring-bind (cb-a cb-b cb-c) checkboxes
           (declare (ignore cb-a cb-c))
           (multiple-value-bind (bx by) (bm:morph-global-offset cb-b)
-            (process-event win :motion (list (+ bx 6) (+ by 6)))
+            (process-event win :motion (+ bx 6) (+ by 6))
             (is-true (bm::mouse-is-over cb-b))
             (is (eq cb-b (bm::tooltip-morph hand)))
 
@@ -921,7 +921,7 @@ cannot see."
                                                                  :proportional-width 0.5
                                                                  :proportional-height 0.5))))
           (bm:add-morph world panel)
-          (process-event win :resize '(800 500))
+          (process-event win :resize 800 500)
           (is (equal '(800 . 500) bm:*window-size*))
           (is (= 800 (bm:x (bm:extent world))))
           (is (= 500 (bm:y (bm:extent world))))
@@ -944,7 +944,7 @@ cannot see."
                  '(:x 580 :y 390 :w 20 :h 10)))
 
       ;; After resize to 800x400: x=700..750 is visible, and (580, 390, 50, 40) keeps w=50 and clamps h=10
-      (process-event win :resize '(800 400))
+      (process-event win :resize 800 400)
       (is-true (bm::morph-visible-p m-700 0 0))
       (bm:clear-needs-redraw world)
       (bm:record-damage-rect world 580 390 50 40)
@@ -963,12 +963,12 @@ cannot see."
       (is (string= "Alarm: pending" (bm:contents banner)))
 
       ;; Advance 500ms: first step runs, alarm not yet due
-      (process-event win :timeout (list (+ t0 500)))
+      (process-event win :timeout (+ t0 500))
       (is (string= "Ticks: 1" (bm:contents status)))
       (is (string= "Alarm: pending" (bm:contents banner)))
 
       ;; Advance to +1500ms: alarm fires and updates banner
-      (process-event win :timeout (list (+ t0 1500)))
+      (process-event win :timeout (+ t0 1500))
       (is (string= "Alarm: fired!" (bm:contents banner))))))
 
 (test timer-demo-pause-resume-and-reset-controls
@@ -981,21 +981,21 @@ cannot see."
            (toggle-btn (third (bm:submorphs view)))
            (reset-btn (fourth (bm:submorphs view)))
            (t0 (bm:morphic-now-ms)))
-      (process-event win :timeout (list (+ t0 500)))
+      (process-event win :timeout (+ t0 500))
       (is (= 1 (dm::tick-count status)))
 
       ;; Pause stepping
       (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
         (click-at win (+ bx 10) (+ by 10)))
       (is (string= "Resume" (bm:label toggle-btn)))
-      (process-event win :timeout (list (+ t0 1000)))
+      (process-event win :timeout (+ t0 1000))
       (is (= 1 (dm::tick-count status)))
 
       ;; Resume stepping and advance to alarm
       (multiple-value-bind (bx by) (bm:morph-global-offset toggle-btn)
         (click-at win (+ bx 10) (+ by 10)))
       (is (string= "Pause" (bm:label toggle-btn)))
-      (process-event win :timeout (list (+ t0 1500)))
+      (process-event win :timeout (+ t0 1500))
       (is (string= "Alarm: fired!" (bm:contents banner)))
 
       ;; Reset timer and verify fresh alarm cycle
@@ -1004,7 +1004,7 @@ cannot see."
       (is (= 0 (dm::tick-count status)))
       (is (string= "Ticks: 0" (bm:contents status)))
       (is (string= "Alarm: pending" (bm:contents banner)))
-      (process-event win :timeout (list (+ t0 3000)))
+      (process-event win :timeout (+ t0 3000))
       (is (string= "Alarm: fired!" (bm:contents banner))))))
 
 (defun step-timeout-event (win now-ms)
@@ -1020,7 +1020,7 @@ cannot see."
             (funcall orig-hook lisp-window event :detail detail)))
     (unwind-protect
         (progn
-          (process-event win :timeout (list now-ms))
+          (process-event win :timeout now-ms)
           (values redraw-called-p captured-rects))
       (setf dm::*after-redraw-event-hook* orig-hook))))
 
@@ -1139,7 +1139,7 @@ recorded damage rects to gui-drawing:*last-damage-rects* during redraw and clear
               (funcall orig-draw w))))
     (unwind-protect
          (progn
-           (process-event win :resize '(600 400))
+           (process-event win :resize 600 400)
            (let* ((world (bm:current-world))
                   (view (first (bm:submorphs world)))
                   (status (first (bm:submorphs view)))
@@ -1148,7 +1148,7 @@ recorded damage rects to gui-drawing:*last-damage-rects* during redraw and clear
                (let ((expected-rect (list :x sx :y sy
                                           :w (bm:x (bm:extent status))
                                           :h (bm:y (bm:extent status)))))
-                 (process-event win :timeout (list (+ t0 500)))
+                 (process-event win :timeout (+ t0 500))
                  (is (equal (list expected-rect) seen-rects-during-draw))
                  (is-false (bm:world-needs-redraw-p world))
                  (is (null (bm:damage-recorder world)))
@@ -1167,12 +1167,12 @@ and clears needs-redraw-p."
          (win (dm:main :testing t)))
     (unwind-protect
          (progn
-           (process-event win :resize '(600 400))
+           (process-event win :resize 600 400)
            (let ((world (bm:current-world)))
              (bm:clear-needs-redraw world)
              (bm:mark-needs-redraw world)
              (setf (bm:damage-recorder world) nil)
-             (process-event win :timeout '(0))
+             (process-event win :timeout 0)
              (is (null gui-drawing:*last-damage-rects*))
              (is-false (bm:world-needs-redraw-p world))
              (is (null (gui-window:pending-damage win)))))
@@ -1182,6 +1182,7 @@ and clears needs-redraw-p."
             boxes:*model* nil
             bm:*environment* nil
             bm:*window-size* nil))))
+
 (defun list-demo-parts ()
   "Return (VALUES WORLD VIEW COLOR-LIST ENTRY-ROW NEW-COLOR-ENTRY ADD-BTN DELETE-BTN SELECTED-LABEL)
 for the current :list-demo scene."
@@ -1215,7 +1216,7 @@ and marks world damage on selection change."
         ;; Focus the list and step down with Down arrow
         (setf (bm:world-keyboard-focus world) color-list)
         (bm:clear-needs-redraw world)
-        (process-event win :key-pressed '("" "Down" 0 nil))
+        (process-event win :key-pressed "" "Down" 0 nil)
         (is (= 2 (bm:list-selected-index color-list)))
         (is (string= "green" (bm:color view)))
         (is (string= "You selected green." (bm::label-text selected-label)))
@@ -1223,13 +1224,13 @@ and marks world damage on selection change."
         (is-true (consp (bm:damage-recorder world)))
 
         ;; Jump to end with End key
-        (process-event win :key-pressed '("" "End" 0 nil))
+        (process-event win :key-pressed "" "End" 0 nil)
         (is (= (length (bm:list-items color-list))
                (bm:list-selected-index color-list)))
         (is (string= "yellow" (bm:color view)))
 
         ;; Jump back to start with Home key
-        (process-event win :key-pressed '("" "Home" 0 nil))
+        (process-event win :key-pressed "" "Home" 0 nil)
         (is (= 1 (bm:list-selected-index color-list)))
         (is (string= "blue" (bm:color view)))))))
 
@@ -1245,7 +1246,7 @@ and clicking Delete Selected Color removes it and updates selection."
         (multiple-value-bind (ex ey) (bm:morph-global-offset new-color-entry)
           (click-at win (+ ex 8) (+ ey 8)))
         (dolist (ch '("t" "e" "a" "l"))
-          (process-event win :key-pressed (list ch ch 0 nil)))
+          (process-event win :key-pressed ch ch 0 nil))
         (is-true (dm::list-demo-can-add-p (bm:the-model)))
 
         (multiple-value-bind (ax ay) (bm:morph-global-offset add-btn)
@@ -1275,7 +1276,7 @@ them through *after-redraw-event-hook* to gui-drawing:*last-damage-rects*."
           (capture-flushed-damage-event
            win
            (lambda ()
-             (process-event win :key-pressed '("" "Down" 0 nil))))
+             (process-event win :key-pressed "" "Down" 0 nil)))
         (is-true redrawn-p)
         (is-true (consp pre-flush-rects))
         (is (equal pre-flush-rects seen-during-draw))
@@ -1294,7 +1295,7 @@ damage rects, and leaves world and window damage state clean."
         (multiple-value-bind (ex ey) (bm:morph-global-offset new-color-entry)
           (click-at win (+ ex 8) (+ ey 8)))
         (dolist (ch '("c" "y" "a" "n"))
-          (process-event win :key-pressed (list ch ch 0 nil)))
+          (process-event win :key-pressed ch ch 0 nil)))
         (is-true (dm::list-demo-can-add-p model))
 
         (bm:clear-needs-redraw world)

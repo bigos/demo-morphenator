@@ -411,4 +411,368 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
          (view (make-instance 'bm:boxed-morph
                               :color "light gray"
                               :location (make-instance 'bm:location :x 20 :y 20)
-                              :extent
+                              :extent (make-instance 'bm:extent :x 560 :y 360)))
+         (status (make-instance 'timer-status-morph
+                                :contents "Ticks: 0"
+                                :location (make-instance 'bm:location :x 20 :y 20)
+                                :extent (make-instance 'bm:extent :x 220 :y 30)))
+         (banner (make-instance 'bm:label-morph
+                                :contents "Alarm: pending"
+                                :location (make-instance 'bm:location :x 20 :y 60)
+                                :extent (make-instance 'bm:extent :x 260 :y 30)))
+         (current-alarm nil)
+         (arm-alarm
+           (lambda ()
+             (when current-alarm
+               (bm:cancel-alarm world current-alarm))
+             (setf (bm:contents banner) "Alarm: pending"
+                   current-alarm (make-instance 'bm:morphic-alarm
+                                                :selector (lambda ()
+                                                            (setf (bm:contents banner) "Alarm: fired!")
+                                                            (bm:record-morph-damage banner))))
+             (bm:schedule-alarm world current-alarm :in-ms 1500)
+             (bm:record-morph-damage banner)))
+         (toggle-btn nil)
+         (reset-btn nil))
+    (setf toggle-btn
+          (make-instance 'bm:pluggable-button-morph
+                         :color "green"
+                         :mouse-over-color "lime"
+                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                         :location (make-instance 'bm:location :x 20 :y 110)
+                         :extent (make-instance 'bm:extent :x 130 :y 32)
+                         :label "Pause"
+                         :tooltip "Pause or resume periodic stepping"
+                         :state-selector (lambda () (paused-p status))
+                         :action-selector (lambda ()
+                                            (setf (paused-p status) (not (paused-p status))
+                                                  (bm:label toggle-btn) (if (paused-p status)
+                                                                            "Resume"
+                                                                            "Pause"))
+                                            (if (paused-p status)
+                                                (bm:unregister-step world status)
+                                                (bm:register-step world status))
+                                            (bm:record-morph-damage toggle-btn))))
+    (setf reset-btn
+          (make-instance 'bm:pluggable-button-morph
+                         :color "orange"
+                         :mouse-over-color "yellow"
+                         :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                         :location (make-instance 'bm:location :x 165 :y 110)
+                         :extent (make-instance 'bm:extent :x 150 :y 32)
+                         :label "Reset Timer"
+                         :tooltip "Reset tick count and re-arm the 1500ms alarm"
+                         :action-selector (lambda ()
+                                            (setf (tick-count status) 0
+                                                  (bm:contents status) "Ticks: 0")
+                                            (bm:record-morph-damage status)
+                                            (funcall arm-alarm))))
+    (bm:add-morph world view)
+    (bm:add-morph view status)
+    (bm:add-morph view banner)
+    (bm:add-morph view toggle-btn)
+    (bm:add-morph view reset-btn)
+    (bm:register-step world status)
+    (funcall arm-alarm)
+    (values world
+            (list :status status
+                  :banner banner
+                  :toggle-btn toggle-btn
+                  :reset-btn reset-btn))))
+
+;;; ------------------- selection menu demo ------------------------------------
+;; see https://drcuis.github.io/DesignGUI/Menu.html (Section 4.2.2: Selection menu)
+(defparameter *selection-menu-color-entries*
+  '(("Red sky at sunset"   . "red")
+    ("A Clockwork Orange"   . "orange")
+    ("Yellow submarine"     . "yellow")
+    ("Green peace"          . "green")
+    ("The Blue dot"         . "blue")
+    ("Purple rain"          . "purple"))
+  "Alist mapping menu labels to color names for :selection-menu-demo.")
+
+(defun make-color-selection-menu (world view select-btn status-label)
+  (let ((menu (make-instance 'menu-morph)))
+    (dolist (entry *selection-menu-color-entries*)
+      (destructuring-bind (label . color-name) entry
+        (add-menu-item
+         menu label
+         (lambda ()
+           (setf (bm:label select-btn) color-name
+                 (contents status-label) (format nil "You selected ~A." label)
+                 (color view) color-name)
+           (refresh-world-labels world)
+           (record-morph-damage world))
+         :tooltip (format nil "Select ~A" label))))
+    menu))
+
+(defun build-selection-menu-demo-scene (model)
+  (declare (ignore model))
+  (let* ((status-label (make-instance 'label-morph
+                                      :color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :contents ""))
+         (select-btn nil)
+         (world (with-scene-world (w view :h-align :center :separation 12)
+                  (let ((toolbar (make-instance 'layout-morph
+                                                :color "orange"
+                                                :direction :horizontal
+                                                :padding-x 10
+                                                :padding-y 8
+                                                :separation 10
+                                                :extent (make-instance 'extent :x 580 :y 46)
+                                                :layout-spec (make-layout-spec :proportional-width 1.0
+                                                                               :fixed-height 46))))
+                    (setf select-btn
+                          (make-instance 'pluggable-button-morph
+                                         :color "green"
+                                         :mouse-over-color "lime"
+                                         :border-width 1
+                                         :border-color "darkgreen"
+                                         :round-button-style t
+                                         :font '(:family "Ubuntu Mono" :size 15 :color "yellow")
+                                         :extent (make-instance 'extent :x 160 :y 34)
+                                         :label "Select Color"
+                                         :tooltip "Choose a color from the selection menu"
+                                         :action-selector (lambda ()
+                                                            (let ((m (make-color-selection-menu
+                                                                      w view select-btn status-label)))
+                                                              (pop-up-in-world m w 220 110)))))
+                    (add-morph view toolbar)
+                    (add-morph toolbar select-btn)
+                    (add-morph view status-label)))))
+    world))
+
+;;; ================= user interaction demo ====================================
+(defparameter *balloon-image-path*
+  (asdf:system-relative-pathname :demo-morphenator "assets/hot-air-baloon.png")
+  "Path to the hot air balloon PNG asset.")
+
+(defclass/std user-interaction-model (greeting-model)
+  ((first-name :std "")
+   (last-name :std ""))
+  (:documentation "Model holding first name, last name, and greeting text."))
+
+(defmethod greet-me ((model user-interaction-model))
+  (let ((full (string-trim '(#\Space)
+                           (format nil "~A ~A"
+                                   (or (first-name model) "")
+                                   (or (last-name model) "")))))
+    (setf (entered model) full
+          (greeted model) (if (plusp (length full))
+                              (format nil "Hello ~A!" full)
+                              "")))
+  (refresh-world-labels (world model)))
+
+(defun make-labeled-entry-row (model label-text text-getter text-setter)
+  "Build a horizontal row with LABEL-TEXT and a proportional TEXT-MODEL-MORPH."
+  (let ((row (make-instance 'layout-morph
+                            :color nil
+                            :direction :horizontal
+                            :separation 8
+                            :padding-x 6
+                            :extent (make-instance 'extent :x 420 :y 32)
+                            :layout-spec (make-layout-spec :proportional-width 1.0
+                                                           :fixed-height 32)))
+        (lbl (make-instance 'label-morph
+                            :color nil
+                            :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                            :layout-spec (make-layout-spec :fixed-width 110)
+                            :contents label-text))
+        (entry (make-instance 'text-model-morph
+                              :color "white"
+                              :extent (make-instance 'extent :x 200 :y 28)
+                              :layout-spec (make-layout-spec :proportional-width 1.0)
+                              :model model
+                              :text-getter text-getter
+                              :text-setter text-setter)))
+    (add-morph row lbl)
+    (add-morph row entry)
+    row))
+
+(defun build-user-interaction-demo-scene (model)
+  (let ((ui-model (if (typep model 'user-interaction-model)
+                      model
+                      (make-instance 'user-interaction-model))))
+    (setf *basic-morphenator-model* ui-model
+          boxes:*model* ui-model)
+    (let ((world
+            (with-scene-world (w view :h-align :center :separation 12)
+              (setf (color view) "light gray")
+              (let* ((img-file (and *balloon-image-path* (probe-file *balloon-image-path*)))
+                     (balloon-morph
+                       (make-instance 'image-morph
+                                      :color (if img-file nil "sky blue")
+                                      :image-path (and img-file (namestring img-file))
+                                      :extent (make-instance 'extent :x 90 :y 110)))
+                     (first-row
+                       (make-labeled-entry-row
+                        ui-model
+                        "First Name:"
+                        #'first-name
+                        (lambda (val m) (setf (first-name m) val))))
+                     (last-row
+                       (make-labeled-entry-row
+                        ui-model
+                        "Last Name:"
+                        #'last-name
+                        (lambda (val m) (setf (last-name m) val))))
+                     (greet-btn
+                       (make-instance 'pluggable-button-morph
+                                      :action-selector (lambda () (greet-me ui-model))
+                                      :color "white"
+                                      :mouse-over-color "yellow"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :extent (make-instance 'extent :x 80 :y 30)
+                                      :label "Greet"))
+                     (greeting-output
+                       (make-instance 'label-morph
+                                      :color nil
+                                      :font '(:family "Ubuntu Mono" :size 16 :color "black")
+                                      :contents (lambda () (greeted ui-model)))))
+                (add-morph view balloon-morph)
+                (add-morph view first-row)
+                (add-morph view last-row)
+                (add-morph view greet-btn)
+                (add-morph view greeting-output)))))
+      (activate-world ui-model world))))
+
+;;; ================= list demo ================================================
+(defclass/std list-demo-model (basic-morphenator-model)
+  ((colors :std (list "blue" "green" "orange" "purple" "red" "yellow"))
+   (selected-color-index :std 1 :type integer)
+   (new-color-text :std "")
+   (view-morph :std nil))
+  (:documentation "Model for :list-demo mirroring Cuis DesignGUI Figure 4.12."))
+
+(defmethod initialize-instance :after ((model list-demo-model) &key)
+  (setf (colors model) (copy-list '("blue" "green" "orange" "purple" "red" "yellow"))))
+
+(defun selected-color-name (model)
+  (let ((idx (selected-color-index model))
+        (all (colors model)))
+    (when (and (plusp idx) (<= idx (length all)))
+      (nth (1- idx) all))))
+
+(defun apply-selected-color (model)
+  (let ((chosen (selected-color-name model))
+        (view (view-morph model)))
+    (when view
+      (setf (color view) (or chosen "cornflower blue"))
+      (record-morph-damage view))
+    (refresh-world-labels (world model))))
+
+(defun (setf list-demo-selected-index) (idx model)
+  (setf (selected-color-index model) idx)
+  (apply-selected-color model)
+  idx)
+
+(defun list-demo-can-add-p (model)
+  (plusp (length (string-trim '(#\Space #\Tab) (or (new-color-text model) "")))))
+
+(defun list-demo-can-delete-p (model)
+  (not (null (selected-color-name model))))
+
+(defun add-new-color (model)
+  (let ((trimmed (string-trim '(#\Space #\Tab) (or (new-color-text model) ""))))
+    (when (plusp (length trimmed))
+      (setf (colors model) (append (colors model) (list trimmed))
+            (new-color-text model) ""
+            (selected-color-index model) (length (colors model)))
+      (apply-selected-color model))))
+
+(defun delete-selected-color (model)
+  (let ((idx (selected-color-index model))
+        (all (colors model)))
+    (when (and (plusp idx) (<= idx (length all)))
+      (setf (colors model)
+            (append (subseq all 0 (1- idx))
+                    (subseq all idx))
+            (selected-color-index model)
+            (min idx (length (colors model))))
+      (apply-selected-color model))))
+
+(defun build-list-demo-scene (model)
+  (let ((list-model (if (typep model 'list-demo-model)
+                        model
+                        (make-instance 'list-demo-model))))
+    (setf *basic-morphenator-model* list-model
+          boxes:*model* list-model)
+    (let ((world
+            (with-scene-world (w view :h-align :center :separation 12)
+              (setf (view-morph list-model) view
+                    (color view) (or (selected-color-name list-model) "cornflower blue"))
+              (let* ((color-list
+                       (make-instance 'pluggable-list-morph
+                                      :color "white"
+                                      :border-color "gray"
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :extent (make-instance 'extent :x 260 :y 112)
+                                      :model list-model
+                                      :list-getter #'colors
+                                      :index-getter #'selected-color-index
+                                      :index-setter (lambda (idx m)
+                                                      (setf (list-demo-selected-index m) idx))))
+                     (entry-row
+                       (make-instance 'layout-morph
+                                      :color nil
+                                      :direction :horizontal
+                                      :separation 8
+                                      :extent (make-instance 'extent :x 260 :y 32)
+                                      :layout-spec (make-layout-spec :fixed-width 260
+                                                                     :fixed-height 32)))
+                     (new-color-entry
+                       (make-instance 'text-model-morph
+                                      :color "white"
+                                      :extent (make-instance 'extent :x 180 :y 30)
+                                      :layout-spec (make-layout-spec :proportional-width 1.0)
+                                      :model list-model
+                                      :text-getter #'new-color-text
+                                      :text-setter (lambda (val m)
+                                                     (setf (new-color-text m) val))))
+                     (add-btn
+                       (make-instance 'pluggable-button-morph
+                                      :color "light gray"
+                                      :mouse-over-color "gainsboro"
+                                      :border-width 1
+                                      :border-color "gray"
+                                      :round-button-style t
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :extent (make-instance 'extent :x 64 :y 30)
+                                      :label "Add"
+                                      :tooltip "Add new color to the list"
+                                      :enable-selector (lambda () (list-demo-can-add-p list-model))
+                                      :action-selector (lambda ()
+                                                         (add-new-color list-model)
+                                                         (record-morph-damage w))))
+                     (delete-btn
+                       (make-instance 'pluggable-button-morph
+                                      :color "light gray"
+                                      :mouse-over-color "gainsboro"
+                                      :border-width 1
+                                      :border-color "gray"
+                                      :round-button-style t
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :extent (make-instance 'extent :x 220 :y 32)
+                                      :label "Delete Selected Color"
+                                      :tooltip "Delete the currently selected color"
+                                      :enable-selector (lambda () (list-demo-can-delete-p list-model))
+                                      :action-selector (lambda ()
+                                                         (delete-selected-color list-model)
+                                                         (record-morph-damage w))))
+                     (selected-label
+                       (make-instance 'label-morph
+                                      :color nil
+                                      :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                      :contents (lambda ()
+                                                  (let ((chosen (selected-color-name list-model)))
+                                                    (if chosen
+                                                        (format nil "You selected ~A." chosen)
+                                                        "No color selected."))))))
+                (add-morph view color-list)
+                (add-morph entry-row new-color-entry)
+                (add-morph entry-row add-btn)
+                (add-morph view entry-row)
+                (add-morph view delete-btn)
+                (add-morph view selected-label)))))
+      (activate-world list-model world))))
