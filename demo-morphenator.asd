@@ -2,25 +2,22 @@
   :version "0.0.1"
   :author "https://github.com/bigos"
   :license "Unlicense"
-  :depends-on (#:basic-morphenator
-               #:clops-gui/core     ; gui-window:steal-focus, gui-window:window-resize, gui-window:redraw-canvas
-               #:clops-gui/boxes    ; boxes:boxes-window (superclass of basic-morphenator-window)
-               #:clops-gui/gtk4     ; gui-window-gtk:*, gui-menu:*
+  :depends-on (#:morphenator-core
+               #:basic-morphenator
                #:defclass-std
                #:cl-gtk4
                #:cl-gio)
   :pathname "src/"
-  :serial T
+  :serial t
   :components ((:file "packages")
                (:file "scenes")
                (:file "main"))
-  :in-order-to ((test-op (test-op "demo-morphenator/tests")))
-  :description "Demo scenes and GTK entry points for basic-morphenator.")
+  :in-order-to ((test-op (test-op "demo-morphenator/tests"))))
 
 (defsystem "demo-morphenator/tests"
   :depends-on (#:demo-morphenator #:fiveam)
   :pathname "tests/"
-  :serial T
+  :serial t
   :components ((:file "test-packages")
                (:file "demo-morphenator-tests"))
   :perform (test-op (op c)
