@@ -37,36 +37,36 @@
 
 (defun build-backend-menu-model ()
   "Construct the application menu bar model for the GTK4 backend."
-  (let ((menu (g:menu-new))
-        (file-section (g:menu-new))
-        (file-submenu (g:menu-new))
-        (help-section (g:menu-new))
-        (help-submenu (g:menu-new)))
-    (g:menu-append file-section "Quit" "app.quit")
-    (g:menu-append-section file-submenu nil file-section)
-    (g:menu-append-submenu menu "File" file-submenu)
-    (g:menu-append help-section "About" "app.about")
-    (g:menu-append-section help-submenu nil help-section)
-    (g:menu-append-submenu menu "Help" help-submenu)
+  (let ((menu (gio:menu-new))
+        (file-section (gio:menu-new))
+        (file-submenu (gio:menu-new))
+        (help-section (gio:menu-new))
+        (help-submenu (gio:menu-new)))
+    (gio:menu-append file-section "Quit" "app.quit")
+    (gio:menu-append-section file-submenu nil file-section)
+    (gio:menu-append-submenu menu "File" file-submenu)
+    (gio:menu-append help-section "About" "app.about")
+    (gio:menu-append-section help-submenu nil help-section)
+    (gio:menu-append-submenu menu "Help" help-submenu)
     menu))
 
 (defun install-backend-menu-actions (app host)
   "Attach menu actions to GTK4 APP and wire them through HOST."
-  (let ((quit-action (g:simple-action-new "quit" nil))
-        (about-action (g:simple-action-new "about" nil)))
-    (g:signal-connect quit-action "activate"
-                      (lambda (_action _param)
-                        (declare (ignore _action _param))
-                        (process-event host :menu-simple (list "quit"))
-                        (when app
-                          (g:application-quit app))))
-    (g:signal-connect about-action "activate"
-                      (lambda (_action _param)
-                        (declare (ignore _action _param))
-                        (process-event host :menu-simple (list "about"))
-                        (about-dialog)))
-    (g:action-map-add-action app quit-action)
-    (g:action-map-add-action app about-action)))
+  (let ((quit-action (gio:simple-action-new "quit" nil))
+        (about-action (gio:simple-action-new "about" nil)))
+    (gio:signal-connect quit-action "activate"
+                        (lambda (_action _param)
+                          (declare (ignore _action _param))
+                          (process-event host :menu-simple (list "quit"))
+                          (when app
+                            (gio:application-quit app))))
+    (gio:signal-connect about-action "activate"
+                        (lambda (_action _param)
+                          (declare (ignore _action _param))
+                          (process-event host :menu-simple (list "about"))
+                          (about-dialog)))
+    (gio:action-map-add-action app quit-action)
+    (gio:action-map-add-action app about-action)))
 
 (defun run-gtk4-backend (host &key (width 600) (height 400))
   "Start a GTK4 application window backed by HOST (a GTK4-DISPLAY-HOST)."
