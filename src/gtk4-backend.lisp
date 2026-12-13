@@ -12,12 +12,12 @@
   (declare (ignore damage-rects))
   (let ((area (drawing-area host)))
     (when area
-      (gtk:widget-queue-draw area))))
+      (gtk4:widget-queue-draw area))))
 
 (defmethod mc:focus-host ((host gtk4-display-host))
   (let ((area (drawing-area host)))
     (when area
-      (gtk:widget-grab-focus area))))
+      (gtk4:widget-grab-focus area))))
 
 (defun about-dialog ()
   (list :authors (list "Jacek Podkanski")
@@ -37,11 +37,11 @@
 
 (defun build-backend-menu-model ()
   "Construct the application menu bar model for the GTK4 backend."
-  (let ((menu (gio:menu-new))
-        (file-section (gio:menu-new))
-        (file-submenu (gio:menu-new))
-        (help-section (gio:menu-new))
-        (help-submenu (gio:menu-new)))
+  (let ((menu (gio:make-menu))
+        (file-section (gio:make-menu))
+        (file-submenu (gio:make-menu))
+        (help-section (gio:make-menu))
+        (help-submenu (gio:make-menu)))
     (gio:menu-append file-section "Quit" "app.quit")
     (gio:menu-append-section file-submenu nil file-section)
     (gio:menu-append-submenu menu "File" file-submenu)
@@ -52,19 +52,19 @@
 
 (defun install-backend-menu-actions (app host)
   "Attach menu actions to GTK4 APP and wire them through HOST."
-  (let ((quit-action (gio:simple-action-new "quit" nil))
-        (about-action (gio:simple-action-new "about" nil)))
-    (gio:signal-connect quit-action "activate"
-                        (lambda (_action _param)
-                          (declare (ignore _action _param))
-                          (process-event host :menu-simple (list "quit"))
-                          (when app
-                            (gio:application-quit app))))
-    (gio:signal-connect about-action "activate"
-                        (lambda (_action _param)
-                          (declare (ignore _action _param))
-                          (process-event host :menu-simple (list "about"))
-                          (about-dialog)))
+  (let ((quit-action (gio:make-simple-action :name "quit" :parameter-type nil))
+        (about-action (gio:make-simple-action :name "about" :parameter-type nil)))
+    (gtk4:connect quit-action "activate"
+                  (lambda (_action _param)
+                    (declare (ignore _action _param))
+                    (process-event host :menu-simple (list "quit"))
+                    (when app
+                      (gio:application-quit app))))
+    (gtk4:connect about-action "activate"
+                  (lambda (_action _param)
+                    (declare (ignore _action _param))
+                    (process-event host :menu-simple (list "about"))
+                    (about-dialog)))
     (gio:action-map-add-action app quit-action)
     (gio:action-map-add-action app about-action)))
 
@@ -72,29 +72,28 @@
   "Start a GTK4 application window backed by HOST (a GTK4-DISPLAY-HOST)."
   (check-type host gtk4-display-host)
   (mc:set-host-dimensions host width height)
-  (let ((app (gtk:application-new "org.example.demo-morphenator" :default-flags)))
+  (let ((app (gtk4:make-application :application-id "org.example.demo-morphenator"
+                                    :flags gio:+application-flags-default-flags+)))
     (setf (gtk-app host) app)
-    (g:signal-connect
+    (gtk4:connect
      app "activate"
      (lambda (application)
-       (let* ((win (gtk:application-window-new application))
-              (area (gtk:drawing-area-new)))
+       (let* ((win (gtk4:make-application-window :application application))
+              (area (gtk4:make-drawing-area)))
          (setf (gtk-window host) win
                (drawing-area host) area)
-         (setf (gtk:window-title win) (title host))
-         (gtk:window-set-default-size win width height)
-         (gtk:widget-set-size-request area width height)
-         (gtk:widget-set-focusable area t)
-         (gtk:drawing-area-set-draw-func
-          area
-          (lambda (_area cr w h _data)
-            (declare (ignore _area _data))
-            (mc:set-host-dimensions host w h)
-            (let ((cairo:*context* cr))
-              (draw-window host))))
+         (setf (gtk4:window-title win) (title host))
+         (gtk4:window-set-default-size win width height)
+         (gtk4:widget-set-size-request area width height)
+         (gtk4:widget-set-focusable area t)
+         (setf (gtk4:drawing-area-draw-func area)
+               (lambda (_area cr w h _data)
+                 (declare (ignore _area _data))
+                 (mc:set-host-dimensions host w h)
+                 (let ((cairo:*context* cr))
+                   (draw-window host))))
          (install-backend-menu-actions application host)
-         (let ((menubar (build-backend-menu-model)))
-           (gtk:application-set-menubar application menubar))
-         (gtk:window-set-child win area)
-         (gtk:window-present win))))
-    (g:application-run app nil)))
+         (setf (gtk4:application-menubar application) (build-backend-menu-model))
+         (gtk4:window-set-child win area)
+         (gtk4:window-present win))))
+    (gio:application-run app nil)))
