@@ -594,8 +594,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
   (let ((ui-model (if (typep model 'user-interaction-model)
                       model
                       (make-instance 'user-interaction-model))))
-    (setf *basic-morphenator-model* ui-model
-          boxes:*model* ui-model)
+    (setf *basic-morphenator-model* ui-model)
     (let ((world
             (with-scene-world (w view :h-align :center :separation 12)
               (setf (color view) "light gray")
@@ -696,8 +695,7 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
   (let ((list-model (if (typep model 'list-demo-model)
                         model
                         (make-instance 'list-demo-model))))
-    (setf *basic-morphenator-model* list-model
-          boxes:*model* list-model)
+    (setf *basic-morphenator-model* list-model)
     (let ((world
             (with-scene-world (w view :h-align :center :separation 12)
               (setf (view-morph list-model) view
