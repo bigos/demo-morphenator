@@ -11,6 +11,7 @@
   :serial t
   :components ((:file "packages")
                (:file "scenes")
+               (:file "gtk4-backend")
                (:file "main"))
   :in-order-to ((test-op (test-op "demo-morphenator/tests"))))
 

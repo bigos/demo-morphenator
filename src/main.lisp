@@ -4,16 +4,16 @@
 (in-package #:demo-morphenator)
 ;; (main)
 
-;;; The GTK window class used by MAIN lives here now.
-(defclass/std basic-morphenator-window (boxes:boxes-window) ())
+(defparameter *default-display-host* nil
+  "Active MC:DISPLAY-HOST instance used by DEMO-MORPHENATOR.")
 
-;; In demo-morphenator (e.g. main.lisp)
 (defvar *after-redraw-event-hook*
-  (lambda (lisp-window event &key detail)
+  (lambda (host event &key detail)
     (declare (ignore event detail))
     (let ((w (bm:current-world)))
-      (unless (and w (bm:flush-world-damage-to-window w lisp-window))
-        (gui-window:redraw-canvas lisp-window))))
+      (when (and w host)
+        (unless (bm:flush-world-damage-to-window w host)
+          (mc:flush-damage host)))))
   "Called when PROCESS-EVENT determines a redraw is needed.")
 
 (defun handle-alt-shortcut (entered model text-morph)
@@ -57,8 +57,8 @@
      t)
     (t nil)))
 
-(defmethod handle-key-pressed (entered key-name key-code mods lisp-window)
-  (declare (ignore key-code lisp-window))
+(defmethod handle-key-pressed (entered key-name key-code mods host)
+  (declare (ignore key-code host))
   (let* ((model (the-model))
          (world (current-world))
          (focus (and world (world-keyboard-focus world)))
@@ -94,28 +94,17 @@
     ((equalp action "new")
      (format t "menu selected new~%")
      (new-file (the-model)))
-    ;; ((equalp action "open")
-    ;;  (format t "menu selected open~%")
-    ;;  (gui-window-gtk:present-file-open-dialog))
-    ;; ((equalp action "save-as")
-    ;;  (format t "menu selected save-as~%")
-    ;;  (file-save-selector))
     ((equalp action "quit")
-     (format t "menu selected quit~%")
-     (gui-window-gtk:close-all-windows-and-quit))
-    ;; ((equalp action "toggle-line-numbers")
-    ;;  (line-numbers-toggle (the-model)))
+     (format t "menu selected quit~%"))
     ((equalp action "about")
      (format t "menu selected about~%")
-     (gui-window-gtk:present-about-dialog (about-dialog)))
+     (about-dialog))
     (t
      (format t "unhandled menu action ~S~%" action))))
 
-(defun handle-window-resize (lisp-window w h)
-  (gui-window:window-resize w h lisp-window)
-  (setf (width lisp-window) w
-        (height lisp-window) h)
-
+(defun handle-window-resize (host w h)
+  (when (typep host 'mc:display-host)
+    (mc:set-host-dimensions host w h))
   (setf *window-size* (cons w h))
   (let ((world (current-world)))
     (when world
@@ -124,15 +113,13 @@
 
 (defun dispatch-mouse-button (event args)
   (destructuring-bind ((button x y)) args
-    (case event
-      (:pressed  (gui-app:mouse-button-pressed button))
-      (:released (gui-app:mouse-button-released button)))
+    (declare (ignore event button))
     (let ((target (or (find-the-morph x y)
                       (current-world))))
       (when target
-        (handle-event-mouse-button target event button x y)))))
+        (handle-event-mouse-button target :pressed 1 x y)))))
 
-(defmethod process-event ((lisp-window basic-morphenator-window) event &rest args)
+(defmethod process-event ((host mc:display-host) event &rest args)
   (unless (or (member event '(:timeout :motion))
               (eq *environment* :testing))
     (warn "!!! event ~S ~S" event args))
@@ -170,33 +157,32 @@
               (tooltip-cleared (clear-tooltip-anchor w)))
          (when (or hover-changed tooltip-cleared)
            (when w (mark-needs-redraw w))
-           (setf changed-p t)))
-       (gui-app:mouse-motion-leave))
+           (setf changed-p t))))
       (:pressed
        (dispatch-mouse-button event args)
        (setf changed-p (world-needs-redraw-p)))
       (:released
-              (let* ((w (current-world))
-                     (fm (and w (world-keyboard-focus w))))
-                (when (and fm (typep fm 'text-model-morph) (is-selecting fm))
-                  (finish-text-selection fm)
-                  (record-morph-damage fm)))
+       (let* ((w (current-world))
+              (fm (and w (world-keyboard-focus w))))
+         (when (and fm (typep fm 'text-model-morph) (is-selecting fm))
+           (finish-text-selection fm)
+           (record-morph-damage fm)))
        (dispatch-mouse-button event args)
        (setf changed-p (world-needs-redraw-p)))
       (:resize
        (destructuring-bind ((w h)) args
-                (handle-window-resize lisp-window w h)
-                (setf changed-p t)))
+         (handle-window-resize host w h)
+         (setf changed-p t)))
       (:key-pressed
        (destructuring-bind ((entered key-name key-code mods)) args
-                (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
-                (when (handle-key-pressed entered key-name key-code mods lisp-window)
-                  (setf changed-p t))))
+         (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
+         (when (handle-key-pressed entered key-name key-code mods host)
+           (setf changed-p t))))
       (:menu-simple
        (destructuring-bind ((action)) args
          (let ((w (current-world)))
            (handle-menu-action action)
-           (gui-window:steal-focus lisp-window)
+           (mc:focus-host host)
            (when w (mark-needs-redraw w))
            (setf changed-p t))))
       (otherwise
@@ -205,73 +191,11 @@
 
     (let ((w (current-world)))
       (when (or changed-p (and w (world-needs-redraw-p w)))
-        (funcall *after-redraw-event-hook* lisp-window event)))))
+        (funcall *after-redraw-event-hook* host event)))))
 
-;;; ============================================================================
-(defmethod draw-window ((window basic-morphenator-window))
-  (declare (ignore window))
+(defmethod draw-window ((host mc:display-host))
+  (declare (ignore host))
   (render-world (current-world)))
-
-;;; main =======================================================================
-(defun menu-bar (app lisp-window)
-  (let ((menu (gio:make-menu)))
-
-    (gui-menu:build-menu
-     menu
-     (gui-menu:prepare-submenu
-      "File"
-      ;; (gui-menu:prepare-section
-      ;;  nil
-      ;;  (gui-menu:build-items
-      ;;   (gui-menu:prepare-item-simple lisp-window app menu "New" "new"))
-      ;;  )
-      (gui-menu:prepare-section
-       nil
-       (gui-menu:build-items
-        (gui-menu:prepare-item-simple lisp-window app menu "Quit" "quit"))))
-
-     (gui-menu:prepare-submenu
-      "Help"
-      ;; for now I plan to have only the About menu item
-      (gui-menu:prepare-section
-       nil
-       (gui-menu:build-items
-        (gui-menu:prepare-item-simple lisp-window app menu "About" "about")))))
-
-    (values menu)))
-
-(defun about-dialog ()
-  (list :authors (list "Jacek Podkanski")
-        :website      "https://github.com/bigos/basic-morphenator"
-        :program-name "Basic Morphenator"
-        :comments     (format nil "~A~%~A"
-                       "Basic Morphenator"
-                       "A sample morphenator experiment written in SBCL Common Lisp")
-        :license      "Public Domain"
-        :system-information (format nil "~A~%~A~%~A~%~A~%~A~%"
-                                    (lisp-implementation-type)
-                                    (lisp-implementation-version)
-                                    (uiop/os:detect-os)
-                                    (uiop/os:architecture)
-                                    (uiop/os:implementation-identifier))
-        ;; icon names to try
-        ;; https://specifications.freedesktop.org/icon-naming-spec/latest/#names
-        :logo-icon-name  "applications-development"))
-
-;;; ------------- main GUI ------------------------------------------------------
-(defun configure-gui-hooks ()
-  (setf
-   gui-app:*client* (make-instance 'gui-app:client
-                                   :process-event 'demo-morphenator:process-event
-                                   :draw          'demo-morphenator:draw-window
-                                   :menu-bar      'demo-morphenator:menu-bar
-                                   :open-file     nil
-                                   :cancel-open   nil
-                                   :save-file     nil
-                                   :cancel-save   nil)
-   gui-window-gtk:*initial-window-width*  600
-   gui-window-gtk:*initial-window-height* 400
-   gui-window-gtk:*initial-title*         (scene-window-title)))
 
 (defun scene-window-title ()
   (case *scene*
@@ -285,30 +209,34 @@
 
 (defun initialize-application-state ()
   (let ((model (make-instance 'greeting-model)))
-    (setf *basic-morphenator-model* model
-          boxes:*model* model)
+    (setf *basic-morphenator-model* model)
     (activate-world model (init-gui model))))
 
-(defun start-testing-window ()
-  (let ((experimental-window (make-instance 'basic-morphenator-window)))
+(defun start-testing-host (&key (width 600) (height 400))
+  (let ((sim-host (make-instance 'mc:headless-host
+                                 :width width
+                                 :height height)))
     (setf *environment* :testing
-          (gui-window:gir-window experimental-window) :testing
-          gui-app:*lisp-app* (gui-app:make-lisp-app nil))
-    (gui-window-gtk:window-creation-from-simulation :testing experimental-window)
-    experimental-window))
+          *default-display-host* sim-host
+          mc:*default-host* sim-host)
+    sim-host))
 
-(defun main (&key (testing nil))
-  (configure-gui-hooks)
+(defun main (&key (testing nil) (width 600) (height 400))
   (initialize-application-state)
   (if testing
-      (start-testing-window)
-      (progn
-        (setf *environment* :development)
-        (gui-window-gtk:window-main (make-instance 'basic-morphenator-window)))))
+      (start-testing-host :width width :height height)
+      (let ((gtk-host (make-instance 'gtk4-display-host
+                                     :title (scene-window-title)
+                                     :width width
+                                     :height height)))
+        (setf *environment* :development
+              *default-display-host* gtk-host
+              mc:*default-host* gtk-host)
+        (run-gtk4-backend gtk-host :width width :height height))))
 
 (defun experiment ()
-  (let ((ew (main :testing t)))
-    (process-event ew :resize 400 500)
-    (process-event ew :motion-enter 0 0)
-    (process-event ew :motion 10 10)
+  (let ((sim-host (main :testing t)))
+    (process-event sim-host :resize '(400 500))
+    (process-event sim-host :motion-enter '(0 0))
+    (process-event sim-host :motion '(10 10))
     nil))
