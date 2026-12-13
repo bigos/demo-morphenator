@@ -4,6 +4,20 @@
 (in-package #:demo-morphenator)
 ;; (main)
 
+#|
+We can use REPL to create snapshots of scenes
+
+(render-scene-snapshot "/tmp/user-interaction.png"
+:scene :user-interaction-demo
+:width 600
+:height 400)
+
+(render-scene-snapshot "/tmp/list-demo.png"
+:scene :list-demo
+:width 600
+:height 400)
+|#
+
 ;;; ================= demo model ===============================================
 (defclass/std greeting-model (basic-morphenator-model)
   ((entered :std "")
