@@ -123,7 +123,7 @@
       (record-damage-rect world 0 0 w h))))
 
 (defun dispatch-mouse-button (event args)
-  (destructuring-bind (button x y) args
+  (destructuring-bind ((button x y)) args
     (case event
       (:pressed  (gui-app:mouse-button-pressed button))
       (:released (gui-app:mouse-button-released button)))
@@ -154,7 +154,7 @@
                (when (bm:advance-world-clock w)
                  (setf changed-p t))))))
       ((:motion :motion-enter)
-       (destructuring-bind (x y) args
+       (destructuring-bind ((x y)) args
          (let* ((w (current-world))
                 (drag-changed (update-text-drag-selection x))
                 (hover-changed (and w
@@ -184,16 +184,16 @@
        (dispatch-mouse-button event args)
        (setf changed-p (world-needs-redraw-p)))
       (:resize
-              (destructuring-bind (w h) args
+       (destructuring-bind ((w h)) args
                 (handle-window-resize lisp-window w h)
                 (setf changed-p t)))
       (:key-pressed
-              (destructuring-bind (entered key-name key-code mods) args
+       (destructuring-bind ((entered key-name key-code mods)) args
                 (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
                 (when (handle-key-pressed entered key-name key-code mods lisp-window)
                   (setf changed-p t))))
       (:menu-simple
-       (destructuring-bind (action) args
+       (destructuring-bind ((action)) args
          (let ((w (current-world)))
            (handle-menu-action action)
            (gui-window:steal-focus lisp-window)
