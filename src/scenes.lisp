@@ -774,3 +774,14 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                 (add-morph view delete-btn)
                 (add-morph view selected-label)))))
       (activate-world list-model world))))
+
+(defun render-scene-snapshot (png-path &key (width 600) (height 400) (scene *scene*))
+  "Build SCENE into a fresh WORLD-MORPH, render it offscreen, and write PNG-PATH."
+  (let* ((*scene* scene)
+         (model (make-instance 'greeting-model))
+         (*basic-morphenator-model* model)
+         (world (activate-world model (init-gui model))))
+    (when (typep world 'world-morph)
+      (when (fboundp 'bm:refresh-world-labels)
+        (bm:refresh-world-labels world))
+      (snapshot-world-png world png-path :width width :height height))))

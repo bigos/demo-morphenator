@@ -24,4 +24,5 @@
    #:greeting-model
    #:entered
    #:greeted
-   #:greet-me))
+   #:greet-me
+   #:render-scene-snapshot))
