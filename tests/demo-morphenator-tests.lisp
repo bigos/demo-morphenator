@@ -724,18 +724,23 @@ cannot see."
   "Verify :menu-demo opens with a pop-up menu, updates status on click, and reopens via button."
   (with-fixture with-test-window (:menu-demo)
     (let* ((world (bm:current-world))
-           (menus (bm:active-menus world)))
-      (is (= 1 (length menus)))
-      (let* ((menu (first menus))
+           (view (first (bm:submorphs world)))
+           (status-label (second (bm:submorphs view)))
+           (toolbar (first (bm:submorphs view)))
+           (open-btn (first (bm:submorphs toolbar))))
+      (is (null (bm:active-menus world)))
+      (is (string= "Choose an item from the menu" (bm:contents status-label)))
+
+      ;; Click "Open Menu" button to pop the menu up
+      (multiple-value-bind (bx by) (bm:morph-global-offset open-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (= 1 (length (bm:active-menus world))))
+
+      (let* ((menu (first (bm:active-menus world)))
              (items (remove-if-not (lambda (m) (typep m 'bm:menu-item-morph))
                                    (bm:submorphs menu)))
-             (inform-item (find "Inform" items :key #'bm:label :test #'string=))
-             (view (first (bm:submorphs world)))
-             (status-label (second (bm:submorphs view)))
-             (toolbar (first (bm:submorphs view)))
-             (open-btn (first (bm:submorphs toolbar))))
+             (inform-item (find "Inform" items :key #'bm:label :test #'string=)))
         (is-true inform-item)
-        (is (string= "Choose an item from the menu" (bm:contents status-label)))
 
         ;; Click "Inform" inside the pop-up menu
         (multiple-value-bind (ix iy) (bm:morph-global-offset inform-item)
@@ -743,7 +748,7 @@ cannot see."
         (is (string= "Selected: Inform" (bm:contents status-label)))
         (is (null (bm:active-menus world)))
 
-        ;; Click "Open Menu" button to pop the menu back up
+        ;; Click "Open Menu" button again to pop the menu back up
         (multiple-value-bind (bx by) (bm:morph-global-offset open-btn)
           (click-at win (+ bx 10) (+ by 10)))
         (is (= 1 (length (bm:active-menus world))))))))
@@ -1085,19 +1090,24 @@ cannot see."
   "Verify :selection-menu-demo picks a color, updates button/status/view, and reopens."
   (with-fixture with-test-window (:selection-menu-demo)
     (let* ((world (bm:current-world))
-           (menus (bm:active-menus world)))
-      (is (= 1 (length menus)))
-      (let* ((menu (first menus))
+           (view (first (bm:submorphs world)))
+           (toolbar (first (bm:submorphs view)))
+           (status-label (second (bm:submorphs view)))
+           (select-btn (first (bm:submorphs toolbar))))
+      (is (null (bm:active-menus world)))
+      (is (string= "Select Color" (bm:label select-btn)))
+      (is (string= "" (bm:contents status-label)))
+
+      ;; Open the selection menu via the button
+      (multiple-value-bind (bx by) (bm:morph-global-offset select-btn)
+        (click-at win (+ bx 10) (+ by 10)))
+      (is (= 1 (length (bm:active-menus world))))
+
+      (let* ((menu (first (bm:active-menus world)))
              (items (remove-if-not (lambda (m) (typep m 'bm:menu-item-morph))
                                    (bm:submorphs menu)))
-             (blue-item (find "The Blue dot" items :key #'bm:label :test #'string=))
-             (view (first (bm:submorphs world)))
-             (toolbar (first (bm:submorphs view)))
-             (status-label (second (bm:submorphs view)))
-             (select-btn (first (bm:submorphs toolbar))))
+             (blue-item (find "The Blue dot" items :key #'bm:label :test #'string=)))
         (is-true blue-item)
-        (is (string= "Select Color" (bm:label select-btn)))
-        (is (string= "" (bm:contents status-label)))
 
         (multiple-value-bind (ix iy) (bm:morph-global-offset blue-item)
           (click-at win (+ ix 6) (+ iy 6)))
@@ -1294,8 +1304,8 @@ damage rects, and leaves world and window damage state clean."
       (let ((model (bm:the-model)))
         (multiple-value-bind (ex ey) (bm:morph-global-offset new-color-entry)
           (click-at win (+ ex 8) (+ ey 8)))
-        (dolist (ch '("c" "y" "a" "n"))
-          (process-event win :key-pressed ch ch 0 nil)))
+        (dolist (ch '("p" "u" "r" "p" "l" "e"))
+          (process-event win :key-pressed ch ch 0 nil))
         (is-true (dm::list-demo-can-add-p model))
 
         (bm:clear-needs-redraw world)
