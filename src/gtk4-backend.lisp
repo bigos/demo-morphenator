@@ -195,8 +195,23 @@
      (list (first args) (second args)))
     (t '(0 0))))
 
+(defun %resize-dims-from-signal-args (args host)
+  (cond
+    ((and (>= (length args) 2)
+          (integerp (first args))
+          (integerp (second args)))
+     (list (first args) (second args)))
+    ((and (>= (length args) 3)
+          (integerp (second args))
+          (integerp (third args)))
+     (list (second args) (third args)))
+    (t
+     (let ((area (drawing-area host)))
+       (list (if area (max 1 (gtk4:widget-width area)) 600)
+             (if area (max 1 (gtk4:widget-height area)) 400))))))
+
 (defun install-gtk4-event-controllers (win area host)
-  "Attach GTK4 key, motion, click, and timeout controllers wired to HOST."
+  "Attach GTK4 key, motion, click, resize, and timeout controllers wired to HOST."
   (let ((key-controller (gtk4:make-event-controller-key))
         (motion-controller (gtk4:make-event-controller-motion))
         (click-controller (gtk4:make-gesture-click)))
@@ -234,6 +249,12 @@
                     (let ((btn (gtk4:gesture-single-current-button gesture))
                           (xy (%click-coords-from-signal-args args)))
                       (process-event host :released (cons btn xy)))))
+
+    (gtk4:connect area "resize"
+                  (lambda (_area &rest args)
+                    (declare (ignore _area))
+                    (process-event host :resize
+                                   (%resize-dims-from-signal-args args host))))
 
     (glib:timeout-add 250
                       (lambda (&rest args)
