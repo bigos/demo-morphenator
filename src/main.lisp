@@ -99,12 +99,27 @@
   (cond
     ((equalp action "new")
      (format t "menu selected new~%")
-     (new-file (the-model)))
+     (let ((model (the-model)))
+       (when model
+         (activate-world model (init-gui model)))))
     ((equalp action "quit")
-     (format t "menu selected quit~%"))
+     (format t "menu selected quit~%")
+     (let ((host *default-display-host*))
+       (when (typep host 'gtk4-display-host)
+         (let ((app (gtk-app host))
+               (win (gtk-window host)))
+           (when win
+             (gtk4:window-close win))
+           (when app
+             (loop for aw = (gtk4:application-active-window app)
+                   until (null aw)
+                   do (gtk4:window-close aw)))))))
     ((equalp action "about")
      (format t "menu selected about~%")
-     (about-dialog))
+     (let ((host *default-display-host*))
+       (if (typep host 'gtk4-display-host)
+           (present-gtk4-about-dialog host)
+           (about-dialog))))
     (t
      (format t "unhandled menu action ~S~%" action))))
 
