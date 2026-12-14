@@ -220,11 +220,12 @@
            (setf changed-p t))))
       (:menu-simple
        (destructuring-bind ((action)) args
+         (handle-menu-action action)
+         (mc:focus-host host)
          (let ((w (current-world)))
-           (handle-menu-action action)
-           (mc:focus-host host)
-           (when w (mark-needs-redraw w))
-           (setf changed-p t))))
+           (when w
+             (mark-needs-redraw w)
+             (setf changed-p t)))))
       (otherwise
        (unless (eq event :key-released)
          (warn "not handled event ~S ~S" event args))))
