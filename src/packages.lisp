@@ -12,6 +12,7 @@
    #:draw-window
    #:menu-bar
    #:make-scene-menu-bar
+   #:switch-scene!
    #:handle-key-pressed
    #:handle-menu-action
    #:handle-window-resize

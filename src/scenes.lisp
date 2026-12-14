@@ -35,9 +35,66 @@ We can use REPL to create snapshots of scenes
     (setf (world model) world))
   world)
 
-;;; ================= morph menu bar ===========================================
+;;; ================= scene switcher & morph menu bar ==========================
+(defparameter *available-scenes*
+  '((:greeting              . "Greeting")
+    (:row                   . "Row Default")
+    (:row-left-center       . "Row Left-Center")
+    (:row-center-center     . "Row Center-Center")
+    (:row-center-top        . "Row Center-Top")
+    (:row-proportional-fill . "Row Proportional Fill")
+    (:row-proportional-gaps . "Row Proportional Gaps")
+    (:nesting               . "Nesting")
+    (:button-demo           . "Button Demo")
+    (:menu-demo             . "Menu Demo")
+    (:selection-menu-demo   . "Selection Menu Demo")
+    (:checkbox-demo         . "Checkbox Demo")
+    (:user-interaction-demo . "User Interaction Demo")
+    (:list-demo             . "List Demo")
+    (:timer-demo            . "Timer Demo"))
+  "Ordered alist of scene keywords and human-readable labels for the Scene menu.")
+
+(defun switch-scene! (new-scene &key (host *default-display-host*))
+  "Switch *SCENE* to NEW-SCENE, build a fresh model and world, update window title/host,
+and request a redraw."
+  (setf *scene* new-scene)
+  (let* ((model (make-instance 'greeting-model))
+         (_ (setf *basic-morphenator-model* model))
+         (world (activate-world model (init-gui model))))
+    (declare (ignore _))
+    (when (and host (typep host 'mc:display-host))
+      (let ((w (mc:host-width host))
+            (h (mc:host-height host)))
+        (when (and (numberp w) (numberp h) (plusp w) (plusp h) world)
+          (resize world w h)
+          (record-damage-rect world 0 0 w h))))
+    (when (typep host 'gtk4-display-host)
+      (when (gtk-window host)
+        (setf (gtk4:window-title (gtk-window host)) (scene-window-title)))
+      (when world
+        (mark-needs-redraw world))
+      (mc:request-redraw host))
+    world))
+
+(defun make-scene-picker-menu (world)
+  "Build a popup MENU-MORPH listing *AVAILABLE-SCENES*."
+  (declare (ignore world))
+  (let ((menu (make-instance 'menu-morph)))
+    (add-menu-title menu "Scenes")
+    (dolist (entry *available-scenes*)
+      (destructuring-bind (scene-key . scene-label) entry
+        (add-menu-item
+         menu
+         (if (eq scene-key *scene*)
+             (format nil "* ~A" scene-label)
+             scene-label)
+         (lambda ()
+           (switch-scene! scene-key))
+         :tooltip (format nil "Switch to ~S" scene-key))))
+    menu))
+
 (defun make-scene-menu-bar (world)
-  "Create a horizontal morph menu bar with New, About, and Quit actions."
+  "Create a horizontal morph menu bar with New, Scene, About, and Quit actions."
   (let ((bar (make-instance 'layout-morph
                             :color "light gray"
                             :direction :horizontal
@@ -58,6 +115,18 @@ We can use REPL to create snapshots of scenes
                                 :action-selector (lambda ()
                                                    (handle-menu-action "new")
                                                    (record-morph-damage world))))
+        (scene-btn (make-instance 'pluggable-button-morph
+                                  :color "white"
+                                  :mouse-over-color "yellow"
+                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                  :extent (make-instance 'extent :x 84 :y 24)
+                                  :label "Scene"
+                                  :tooltip "Switch active scene"
+                                  :action-selector (lambda ()
+                                                     (let ((w (current-world))
+                                                           (popup (make-scene-picker-menu (current-world))))
+                                                       (when w
+                                                         (pop-up-in-world popup w 90 36))))))
         (about-btn (make-instance 'pluggable-button-morph
                                   :color "white"
                                   :mouse-over-color "yellow"
@@ -79,6 +148,7 @@ We can use REPL to create snapshots of scenes
                                                     (handle-menu-action "quit")
                                                     (record-morph-damage world)))))
     (add-morph bar new-btn)
+    (add-morph bar scene-btn)
     (add-morph bar about-btn)
     (add-morph bar quit-btn)
     bar))
@@ -479,10 +549,11 @@ refresh labels if requested, and return WORLD-VAR."
   (let* ((world (make-instance 'bm:world-morph
                                :color "white"
                                :extent (make-instance 'bm:extent :x 600 :y 400)))
+         (menu-bar (make-scene-menu-bar world))
          (view (make-instance 'bm:boxed-morph
                               :color "light gray"
-                              :location (make-instance 'bm:location :x 20 :y 20)
-                              :extent (make-instance 'bm:extent :x 560 :y 360)))
+                              :location (make-instance 'bm:location :x 20 :y 44)
+                              :extent (make-instance 'bm:extent :x 560 :y 336)))
          (status (make-instance 'timer-status-morph
                                 :contents "Ticks: 0"
                                 :location (make-instance 'bm:location :x 20 :y 20)
@@ -505,6 +576,8 @@ refresh labels if requested, and return WORLD-VAR."
              (bm:record-morph-damage banner)))
          (toggle-btn nil)
          (reset-btn nil))
+    (setf (bm:location menu-bar) (make-instance 'bm:location :x 0 :y 0)
+          (bm:extent menu-bar) (make-instance 'bm:extent :x 600 :y 32))
     (setf toggle-btn
           (make-instance 'bm:pluggable-button-morph
                          :color "green"
@@ -538,6 +611,7 @@ refresh labels if requested, and return WORLD-VAR."
                                                   (bm:contents status) "Ticks: 0")
                                             (bm:record-morph-damage status)
                                             (funcall arm-alarm))))
+    (bm:add-morph world menu-bar)
     (bm:add-morph world view)
     (bm:add-morph view status)
     (bm:add-morph view banner)
