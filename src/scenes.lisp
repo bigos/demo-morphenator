@@ -55,8 +55,9 @@ We can use REPL to create snapshots of scenes
   "Ordered alist of scene keywords and human-readable labels for the Scene menu.")
 
 (defun switch-scene! (new-scene &key (host *default-display-host*))
-  "Switch *SCENE* to NEW-SCENE, build a fresh model and world, update window title/host,
-and request a redraw."
+  "Switch *SCENE* to NEW-SCENE, tear down the previous world, build a fresh model and
+world, update window title/host, and request a redraw."
+  (%teardown-world (current-world))
   (setf *scene* new-scene)
   (let* ((model (make-instance 'greeting-model))
          (_ (setf *basic-morphenator-model* model))

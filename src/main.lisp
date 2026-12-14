@@ -95,15 +95,32 @@
          t))
       (t nil))))
 
+(defun %teardown-world (world)
+  "Unregister steppers and clear pending alarms on WORLD when replacing a scene."
+  (when world
+    (when (fboundp 'bm:unregister-all-steps)
+      (bm:unregister-all-steps world))
+    (when (fboundp 'bm:cancel-all-alarms)
+      (bm:cancel-all-alarms world))))
+
 (defun handle-menu-action (action)
   (cond
     ((equalp action "new")
      (format t "menu selected new~%")
-     (let ((model (the-model)))
+     (let ((model (the-model))
+           (old-world (current-world)))
+       (%teardown-world old-world)
        (when model
-         (activate-world model (init-gui model)))))
+         (let ((new-world (activate-world model (init-gui model))))
+           (when (and new-world (consp *window-size*))
+             (let ((w (car *window-size*))
+                   (h (cdr *window-size*)))
+               (when (and (numberp w) (numberp h) (plusp w) (plusp h))
+                 (resize new-world w h)
+                 (record-damage-rect new-world 0 0 w h))))))))
     ((equalp action "quit")
      (format t "menu selected quit~%")
+     (%teardown-world (current-world))
      (let ((host *default-display-host*))
        (when (typep host 'gtk4-display-host)
          (let ((app (gtk-app host))
