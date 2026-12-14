@@ -96,12 +96,17 @@
       (t nil))))
 
 (defun %teardown-world (world)
-  "Unregister steppers and clear pending alarms on WORLD when replacing a scene."
+  "Unregister steppers, cancel pending alarms, and clear transient state on WORLD."
   (when world
     (when (fboundp 'bm:unregister-all-steps)
       (bm:unregister-all-steps world))
     (when (fboundp 'bm:cancel-all-alarms)
-      (bm:cancel-all-alarms world))))
+      (bm:cancel-all-alarms world))
+    (when (typep world 'world-morph)
+      (setf (pressed-morph world) nil)
+      (clear-tooltip-anchor world)
+      (dolist (m (copy-list (active-menus world)))
+        (dismiss-menu m)))))
 
 (defun handle-menu-action (action)
   (cond
