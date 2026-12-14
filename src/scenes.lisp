@@ -35,14 +35,71 @@ We can use REPL to create snapshots of scenes
     (setf (world model) world))
   world)
 
+;;; ================= morph menu bar ===========================================
+(defun make-scene-menu-bar (world)
+  "Create a horizontal morph menu bar with New, About, and Quit actions."
+  (let ((bar (make-instance 'layout-morph
+                            :color "light gray"
+                            :direction :horizontal
+                            :h-align :left
+                            :separation 8
+                            :padding-x 8
+                            :padding-y 4
+                            :extent (make-instance 'extent :x 580 :y 32)
+                            :layout-spec (make-layout-spec :proportional-width 1.0
+                                                           :fixed-height 32)))
+        (new-btn (make-instance 'pluggable-button-morph
+                                :color "white"
+                                :mouse-over-color "yellow"
+                                :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                :extent (make-instance 'extent :x 72 :y 24)
+                                :label "New"
+                                :tooltip "Reset current scene"
+                                :action-selector (lambda ()
+                                                   (handle-menu-action "new")
+                                                   (record-morph-damage world))))
+        (about-btn (make-instance 'pluggable-button-morph
+                                  :color "white"
+                                  :mouse-over-color "yellow"
+                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                  :extent (make-instance 'extent :x 80 :y 24)
+                                  :label "About"
+                                  :tooltip "Show application info"
+                                  :action-selector (lambda ()
+                                                     (handle-menu-action "about")
+                                                     (record-morph-damage world))))
+        (quit-btn (make-instance 'pluggable-button-morph
+                                 :color "white"
+                                 :mouse-over-color "yellow"
+                                 :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                 :extent (make-instance 'extent :x 72 :y 24)
+                                 :label "Quit"
+                                 :tooltip "Close menu action"
+                                 :action-selector (lambda ()
+                                                    (handle-menu-action "quit")
+                                                    (record-morph-damage world)))))
+    (add-morph bar new-btn)
+    (add-morph bar about-btn)
+    (add-morph bar quit-btn)
+    bar))
+
+(defun menu-bar (&optional (world (current-world)))
+  "Return a morph menu bar attached to WORLD when available."
+  (let ((bar (make-scene-menu-bar world)))
+    (when world
+      (add-morph world bar))
+    bar))
+
 ;;; ================= scene helper =============================================
 (defmacro with-scene-world ((world-var view-var
                              &key (h-align :left)
                                   (separation 10)
-                                  (refresh-labels-p t))
+                                  (refresh-labels-p t)
+                                  (include-menu-bar-p t))
                             &body body)
   "Create a root WORLD-MORPH and full-viewport vertical LAYOUT-MORPH VIEW-VAR,
-execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and return WORLD-VAR."
+optionally attach a top morph menu bar, execute BODY inside WITH-DEFERRED-LAYOUT,
+refresh labels if requested, and return WORLD-VAR."
   `(let* ((,world-var (make-instance 'world-morph))
           (,view-var (make-instance 'layout-morph
                                     :color "pink"
@@ -56,6 +113,8 @@ execute BODY inside WITH-DEFERRED-LAYOUT, refresh labels if requested, and retur
                                                                    :proportional-height 1.0))))
      (with-deferred-layout ()
        (add-morph ,world-var ,view-var)
+       ,@(when include-menu-bar-p
+           `((add-morph ,view-var (make-scene-menu-bar ,world-var))))
        ,@body)
      ,@(when refresh-labels-p
          `((refresh-world-labels ,world-var)))

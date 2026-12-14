@@ -54,43 +54,6 @@
     (gtk4:window-present dialog)
     dialog))
 
-(defun build-backend-menu-model ()
-  "Construct the application menu bar model for the GTK4 backend."
-  (let ((menu (gio:make-menu))
-        (file-submenu (gio:make-menu))
-        (help-submenu (gio:make-menu))
-        (quit-item (gio:make-menu-item :label "Quit"
-                                       :detailed-action "app.quit"))
-        (about-item (gio:make-menu-item :label "About"
-                                        :detailed-action "app.about")))
-    (gio:menu-append-item file-submenu quit-item)
-    (gio:menu-append-submenu menu "File" file-submenu)
-    (gio:menu-append-item help-submenu about-item)
-    (gio:menu-append-submenu menu "Help" help-submenu)
-    menu))
-
-(defun install-backend-menu-actions (app host)
-  "Attach menu actions to GTK4 APP and wire them through HOST."
-  (let ((quit-action (gio:make-simple-action :name "quit" :parameter-type nil))
-        (about-action (gio:make-simple-action :name "about" :parameter-type nil)))
-    (gtk4:connect quit-action "activate"
-                  (lambda (_action _param)
-                    (declare (ignore _action _param))
-                    (process-event host :menu-simple (list "quit"))
-                    (when app
-                      (loop for aw = (gtk4:application-active-window app)
-                            until (null aw)
-                            do (gtk4:window-close aw)))))
-    (gtk4:connect about-action "activate"
-                  (lambda (_action _param)
-                    (declare (ignore _action _param))
-                    (process-event host :menu-simple (list "about"))
-                    (present-gtk4-about-dialog host)))
-    (gio:action-map-add-action app quit-action)
-    (gio:action-map-add-action app about-action)
-    (gobj:object-unref quit-action)
-    (gobj:object-unref about-action)))
-
 (defun %gdk-sym (name)
   (let ((pkg (find-package :gdk)))
     (and pkg (find-symbol (string name) pkg))))
@@ -302,9 +265,7 @@
                (list (cffi:callback %gtk4-backend-draw-cb)
                      (cffi:null-pointer)
                      (cffi:null-pointer)))
-         (install-backend-menu-actions application host)
-         (setf (gtk4:application-menubar application) (build-backend-menu-model)
-               (gtk4:window-child win) area)
+         (setf (gtk4:window-child win) area)
          (gtk4:widget-grab-focus area)
          (gtk4:window-present win)
          (install-gtk4-event-controllers win area host))))
