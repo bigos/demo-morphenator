@@ -91,6 +91,86 @@
     (gobj:object-unref quit-action)
     (gobj:object-unref about-action)))
 
+(defun %gdk-sym (name)
+  (let ((pkg (find-package :gdk)))
+    (and pkg (find-symbol (string name) pkg))))
+
+(defun %translate-gtk4-key-args (args)
+  (destructuring-bind (keyval keycode keymods) args
+    (let* ((to-unicode (%gdk-sym "KEYVAL-TO-UNICODE"))
+           (keyval-name (%gdk-sym "KEYVAL-NAME"))
+           (escape-sym (%gdk-sym "+KEY-ESCAPE+"))
+           (backspace-sym (%gdk-sym "+KEY-BACKSPACE+"))
+           (delete-sym (%gdk-sym "+KEY-DELETE+"))
+           (escape-val (and escape-sym (boundp escape-sym) (symbol-value escape-sym)))
+           (backspace-val (and backspace-sym (boundp backspace-sym) (symbol-value backspace-sym)))
+           (delete-val (and delete-sym (boundp delete-sym) (symbol-value delete-sym)))
+           (unicode (if (and to-unicode (fboundp to-unicode))
+                        (funcall to-unicode keyval)
+                        0))
+           (entered (format nil "~A"
+                            (if (or (zerop unicode)
+                                    (member keyval
+                                            (remove nil (list escape-val
+                                                              backspace-val
+                                                              delete-val))))
+                                ""
+                                (code-char unicode))))
+           (key-name (if (and keyval-name (fboundp keyval-name))
+                         (funcall keyval-name keyval)
+                         (format nil "~A" keyval)))
+           (mods (remove-if (lambda (m) (member m '(:num-lock)))
+                            (loop for modname in '(:shift :caps-lock :ctrl :alt
+                                                   :num-lock :k6 :win :alt-gr)
+                                  for x = 0 then (1+ x)
+                                  for modcode = (mask-field (byte 1 x) keymods)
+                                  unless (zerop modcode)
+                                    collect modname))))
+      (list entered key-name keycode mods))))
+
+(defun install-gtk4-event-controllers (win area host)
+  "Attach GTK4 key, motion, click, and timeout controllers wired to HOST."
+  (let ((key-controller (gtk4:make-event-controller-key))
+        (motion-controller (gtk4:make-event-controller-motion))
+        (click-controller (gtk4:make-gesture-click)))
+    (gtk4:widget-add-controller win key-controller)
+    (gtk4:connect key-controller "key-pressed"
+                  (lambda (_ctrl &rest args)
+                    (declare (ignore _ctrl))
+                    (process-event host :key-pressed
+                                   (%translate-gtk4-key-args args))))
+
+    (gtk4:widget-add-controller area motion-controller)
+    (gtk4:connect motion-controller "enter"
+                  (lambda (_ctrl x y)
+                    (declare (ignore _ctrl))
+                    (process-event host :motion-enter (list x y))))
+    (gtk4:connect motion-controller "motion"
+                  (lambda (_ctrl x y)
+                    (declare (ignore _ctrl))
+                    (process-event host :motion (list x y))))
+    (gtk4:connect motion-controller "leave"
+                  (lambda (_ctrl)
+                    (declare (ignore _ctrl))
+                    (process-event host :motion-leave)))
+
+    (gtk4:widget-add-controller area click-controller)
+    (gtk4:connect click-controller "pressed"
+                  (lambda (gesture _n-press x y)
+                    (declare (ignore _n-press))
+                    (let ((btn (gtk4:gesture-single-current-button gesture)))
+                      (process-event host :pressed (list btn x y)))))
+    (gtk4:connect click-controller "released"
+                  (lambda (gesture _n-press x y)
+                    (declare (ignore _n-press))
+                    (let ((btn (gtk4:gesture-single-current-button gesture)))
+                      (process-event host :released (list btn x y)))))
+
+    (glib:timeout-add 250
+                      (lambda ()
+                        (process-event host :timeout)
+                        glib:+source-continue+))))
+
 (cffi:defcallback %gtk4-backend-draw-cb :void ((area :pointer)
                                               (cr :pointer)
                                               (w :int)
@@ -134,7 +214,8 @@
          (setf (gtk4:application-menubar application) (build-backend-menu-model)
                (gtk4:window-child win) area)
          (gtk4:widget-grab-focus area)
-         (gtk4:window-present win))))
+         (gtk4:window-present win)
+         (install-gtk4-event-controllers win area host))))
     (let ((status (gtk4:application-run app nil)))
       (gobj:object-unref app)
       status)))
