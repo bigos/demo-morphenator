@@ -7,13 +7,19 @@
 (defparameter *default-display-host* nil
   "Active MC:DISPLAY-HOST instance used by DEMO-MORPHENATOR.")
 
+(defun monotonic-ms ()
+  (truncate (* 1000 (/ (get-internal-real-time)
+                       internal-time-units-per-second))))
+
 (defvar *after-redraw-event-hook*
   (lambda (host event &key detail)
     (declare (ignore event detail))
     (let ((w (bm:current-world)))
       (when (and w host)
         (unless (bm:flush-world-damage-to-window w host)
-          (mc:flush-damage host)))))
+          (mc:flush-damage host))
+        (when (typep host 'gtk4-display-host)
+          (mc:request-redraw host)))))
   "Called when PROCESS-EVENT determines a redraw is needed.")
 
 (defun handle-alt-shortcut (entered model text-morph)
@@ -132,13 +138,10 @@
                         ((numberp first-arg) first-arg)
                         ((and (listp first-arg) (numberp (first first-arg)))
                          (first first-arg))
-                        (t nil))))
+                        (t (monotonic-ms)))))
          (when w
-           (if now-ms
-               (when (bm:advance-world-clock w now-ms)
-                 (setf changed-p t))
-               (when (bm:advance-world-clock w)
-                 (setf changed-p t))))))
+           (when (bm:advance-world-clock w now-ms)
+             (setf changed-p t)))))
       ((:motion :motion-enter)
        (destructuring-bind ((x y)) args
          (let* ((w (current-world))
