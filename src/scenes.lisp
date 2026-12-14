@@ -76,8 +76,7 @@ world, update window title/host, and request a redraw."
         (mark-needs-redraw world))
       (mc:request-redraw host))
     world))
-
-(defun make-scene-picker-menu (world)
+(defun make-scene-picker-menu (&optional (world (current-world)))
   "Build a popup MENU-MORPH listing *AVAILABLE-SCENES*."
   (declare (ignore world))
   (let ((menu (make-instance 'menu-morph)))
@@ -90,64 +89,76 @@ world, update window title/host, and request a redraw."
              (format nil "* ~A" scene-label)
              scene-label)
          (lambda ()
-           (switch-scene! scene-key))
+           (switch-scene! scene-key :host *default-display-host*))
          :tooltip (format nil "Switch to ~S" scene-key))))
     menu))
 
-(defun make-scene-menu-bar (world)
+(defun make-scene-menu-bar ()
   "Create a horizontal morph menu bar with New, Scene, About, and Quit actions."
-  (let ((bar (make-instance 'layout-morph
-                            :color "light gray"
-                            :direction :horizontal
-                            :h-align :left
-                            :separation 8
-                            :padding-x 8
-                            :padding-y 4
-                            :extent (make-instance 'extent :x 580 :y 32)
-                            :layout-spec (make-layout-spec :proportional-width 1.0
-                                                           :fixed-height 32)))
-        (new-btn (make-instance 'pluggable-button-morph
-                                :color "white"
-                                :mouse-over-color "yellow"
-                                :font '(:family "Ubuntu Mono" :size 14 :color "black")
-                                :extent (make-instance 'extent :x 72 :y 24)
-                                :label "New"
-                                :tooltip "Reset current scene"
-                                :action-selector (lambda ()
-                                                   (handle-menu-action "new")
-                                                   (record-morph-damage world))))
-        (scene-btn (make-instance 'pluggable-button-morph
-                                  :color "white"
-                                  :mouse-over-color "yellow"
-                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
-                                  :extent (make-instance 'extent :x 84 :y 24)
-                                  :label "Scene"
-                                  :tooltip "Switch active scene"
-                                  :action-selector (lambda ()
-                                                     (let ((w (current-world))
-                                                           (popup (make-scene-picker-menu (current-world))))
-                                                       (when w
-                                                         (pop-up-in-world popup w 90 36))))))
-        (about-btn (make-instance 'pluggable-button-morph
-                                  :color "white"
-                                  :mouse-over-color "yellow"
-                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
-                                  :extent (make-instance 'extent :x 80 :y 24)
-                                  :label "About"
-                                  :tooltip "Show application info"
-                                  :action-selector (lambda ()
-                                                     (handle-menu-action "about")
-                                                     (record-morph-damage world))))
-        (quit-btn (make-instance 'pluggable-button-morph
+  (let* ((bar (make-instance 'layout-morph
+                             :color "light gray"
+                             :direction :horizontal
+                             :h-align :left
+                             :separation 8
+                             :padding-x 8
+                             :padding-y 4
+                             :extent (make-instance 'extent :x 580 :y 32)
+                             :layout-spec (make-layout-spec :proportional-width 1.0
+                                                            :fixed-height 32)))
+         (new-btn (make-instance 'pluggable-button-morph
                                  :color "white"
                                  :mouse-over-color "yellow"
                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
                                  :extent (make-instance 'extent :x 72 :y 24)
-                                 :label "Quit"
-                                 :tooltip "Close menu action"
+                                 :label "New"
+                                 :tooltip "Reset current scene"
                                  :action-selector (lambda ()
-                                                    (handle-menu-action "quit")
-                                                    (record-morph-damage world)))))
+                                                    (handle-menu-action "new")
+                                                    (let ((w (current-world)))
+                                                      (when w
+                                                        (record-morph-damage w))))))
+         (scene-btn nil)
+         (about-btn (make-instance 'pluggable-button-morph
+                                   :color "white"
+                                   :mouse-over-color "yellow"
+                                   :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                   :extent (make-instance 'extent :x 80 :y 24)
+                                   :label "About"
+                                   :tooltip "Show application info"
+                                   :action-selector (lambda ()
+                                                      (handle-menu-action "about")
+                                                      (let ((w (current-world)))
+                                                        (when w
+                                                          (record-morph-damage w))))))
+         (quit-btn (make-instance 'pluggable-button-morph
+                                  :color "white"
+                                  :mouse-over-color "yellow"
+                                  :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                                  :extent (make-instance 'extent :x 72 :y 24)
+                                  :label "Quit"
+                                  :tooltip "Close menu action"
+                                  :action-selector (lambda ()
+                                                     (handle-menu-action "quit")
+                                                     (let ((w (current-world)))
+                                                       (when w
+                                                         (record-morph-damage w)))))))
+    (setf scene-btn
+          (make-instance 'pluggable-button-morph
+                         :color "white"
+                         :mouse-over-color "yellow"
+                         :font '(:family "Ubuntu Mono" :size 14 :color "black")
+                         :extent (make-instance 'extent :x 84 :y 24)
+                         :label "Scene"
+                         :tooltip "Switch active scene"
+                         :action-selector (lambda ()
+                                            (let ((w (current-world)))
+                                              (when w
+                                                (multiple-value-bind (gx gy)
+                                                    (morph-global-offset scene-btn)
+                                                  (let* ((ext (extent scene-btn))
+                                                         (bh (if (and ext (y ext)) (y ext) 24))
+                                                         (popup (make-scene-picker-menu w)))
+                                                    (pop-up-in-world popup w gx (+ gy bh 2)))))))))
     (add-morph bar new-btn)
     (add-morph bar scene-btn)
     (add-morph bar about-btn)
@@ -156,10 +167,11 @@ world, update window title/host, and request a redraw."
 
 (defun menu-bar (&optional (world (current-world)))
   "Return a morph menu bar attached to WORLD when available."
-  (let ((bar (make-scene-menu-bar world)))
+  (let ((bar (make-scene-menu-bar)))
     (when world
       (add-morph world bar))
     bar))
+
 
 ;;; ================= scene helper =============================================
 (defmacro with-scene-world ((world-var view-var
@@ -183,7 +195,7 @@ refresh labels if requested, and return WORLD-VAR."
      (with-deferred-layout ()
        (add-morph ,world-var ,view-var)
        ,@(when include-menu-bar-p
-           `((add-morph ,view-var (make-scene-menu-bar ,world-var))))
+           `((add-morph ,view-var (make-scene-menu-bar))))
        ,@body)
      ,@(when refresh-labels-p
          `((refresh-world-labels ,world-var)))
