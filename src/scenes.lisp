@@ -798,12 +798,23 @@ refresh labels if requested, and return WORLD-VAR."
         (all (colors model)))
     (when (and (plusp idx) (<= idx (length all)))
       (nth (1- idx) all))))
+(defun valid-color-name-p (color-str)
+  "Return T if COLOR-STR is a non-empty color string that does not fail color lookup."
+  (and (stringp color-str)
+       (plusp (length (string-trim '(#\Space #\Tab) color-str)))
+       (let ((fn-sym (find-symbol "RGBA" :morphenator-core)))
+         (if (and fn-sym (fboundp fn-sym))
+             (not (null (ignore-errors (funcall fn-sym color-str))))
+             t))))
 
 (defun apply-selected-color (model)
   (let ((chosen (selected-color-name model))
         (view (view-morph model)))
     (when view
-      (setf (color view) (or chosen "cornflower blue"))
+      (setf (color view)
+            (if (valid-color-name-p chosen)
+                chosen
+                "cornflower blue"))
       (record-morph-damage view))
     (refresh-world-labels (world model))))
 
