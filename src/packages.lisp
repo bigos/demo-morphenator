@@ -1,29 +1,27 @@
 (defpackage #:demo-morphenator
   (:use #:cl #:basic-morphenator #:morphenator-core)
-  (:shadowing-import-from #:basic-morphenator #:step)
-  (:import-from #:defclass-std #:defclass/std)
   (:local-nicknames (#:bm #:basic-morphenator)
-                    (#:mc #:morphenator-core)
-                    (#:dm #:demo-morphenator))
+                    (#:mc #:morphenator-core))
   (:export
+   ;; Entry points & display host lifecycle
    #:main
    #:experiment
+   #:*default-display-host*
    #:process-event
    #:draw-window
-   #:menu-bar
-   #:make-scene-menu-bar
-   #:switch-scene!
-   #:handle-key-pressed
-   #:handle-menu-action
-   #:handle-window-resize
-   #:dispatch-mouse-button
-   #:init-gui
-   #:activate-world
    #:scene-window-title
+
+   ;; Scene management & UI construction
    #:*scene*
-   #:*default-display-host*
+   #:init-gui
+   #:switch-scene!
+   #:make-scene-menu-bar
+   #:menu-bar
+   #:activate-world
+   #:render-scene-snapshot
+
+   ;; Demo model & protocol
    #:greeting-model
    #:entered
    #:greeted
-   #:greet-me
-   #:render-scene-snapshot))
+   #:greet-me))
