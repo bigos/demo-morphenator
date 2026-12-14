@@ -784,7 +784,7 @@ refresh labels if requested, and return WORLD-VAR."
 
 ;;; ================= list demo ================================================
 (defclass/std list-demo-model (basic-morphenator-model)
-  ((colors :std nil)
+  ((colors :std (list "blue" "green" "orange" "purple" "red" "yellow"))
    (selected-color-index :std 1 :type integer)
    (new-color-text :std "")
    (view-morph :std nil))

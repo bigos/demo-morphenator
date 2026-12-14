@@ -1,5 +1,6 @@
 (defpackage #:demo-morphenator
   (:use #:cl #:basic-morphenator #:morphenator-core)
+  (:import-from #:defclass-std #:defclass/std)
   (:shadowing-import-from #:basic-morphenator #:step)
   (:local-nicknames (#:bm #:basic-morphenator)
                     (#:mc #:morphenator-core))
