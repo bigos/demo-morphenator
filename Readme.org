@@ -1,44 +1,46 @@
-* Readme
-This is a companion project for basic-morphenator.
+* Demo-morphenator
 
-https://github.com/bigos/basic-morphenator
+A companion project to basic-morphenator that shows the framework running in a real GTK4 window. It provides a gtk4-display-host (a morphenator-core display host backed by a GTK4 drawing area) and wires GTK4 key, motion, click, resize, and timeout controllers into process-event; Cairo drawing happens in a CFFI callback that binds cairo:*context* to the widget's cr pointer. It also hosts a collection of demo scenes — greeting form, row/layout experiments, nesting, buttons, pop-up and selection menus, checkboxes, a timer, a list editor, and a user-interaction form — each selectable from a "Scene" menu, so you can watch layout, events, damage tracking, stepping, and alarms work end to end.
 
-** Installing dependencies
-#+begin_example
+** Dependencies and installation
+
+GTK4 and GObject introspection development files are needed to build the C bindings, along with SBCL:
+
+#+begin_src bash
 sudo apt install libgtk-4-dev libgirepository-2.0-dev libgtk-4-doc sbcl
-#+end_example
+#+end_src
 
-** Installing companion project
-
-*** default option
-store your systems in this folder:
-#+begin_example
-~/common-lisp/
-#+end_example
-
-*** custom folder
-Read and understand: https://sbcl.org/manual/asdf.html#Configuring-ASDF-to-find-your-systems-1
-
-Find paragraph starting with:
-#+begin_quote
-First create the directory ~/.config/common-lisp/source-registry.conf.d/; there
-create a file with any name of your choice but with the type conf
-#+end_quote
-
-
-see https://github.com/bigos/basic-morphenator
+Lisp-side dependencies (pulled in by ASDF): morphenator-core, basic-morphenator, defclass-std, cl-gtk4, cl-gio, and fiveam for tests. By default, put the systems in ~/common-lisp/; for a custom directory, see the ASDF source-registry instructions at https://sbcl.org/manual/asdf.html#Configuring-ASDF-to-find-your-systems-1 — create ~/.config/common-lisp/source-registry.conf.d/ and add a .conf file there. basic-morphenator must also be installed, as described in its own README.
 
 ** Running
-#+begin_example
+
+#+begin_src lisp
 ;; load it
 (asdf:load-system "demo-morphenator")
 
-;; run example program
+;; run the example program
 (demo-morphenator:main)
 
 ;; tests
 (asdf:test-system "demo-morphenator")
-#+end_example
+#+end_src
 
-** next task
-https://drcuis.github.io/DesignGUI/List.html
+main accepts :width, :height, and :testing. With :testing t it skips GTK4 and drives a headless-host through process-event, which is what the test suite and experiment use. render-scene-snapshot renders any scene offscreen to a PNG without opening a window, e.g.
+
+#+begin_src lisp
+(render-scene-snapshot "/tmp/list-demo.png" :scene :list-demo :width 600 :height 400).
+#+end_src
+
+** Scenes and models
+
+*scene* selects the scene built by init-gui; switch-scene! tears down the old world, builds a fresh model and world, updates the window title, and requests a redraw, while *available-scenes* lists the choices shown in the Scene menu. Scenes are built with with-scene-world, which creates a root world-morph and a full-viewport vertical layout-morph, optionally attaches the morph menu bar, batches add-morph calls under with-deferred-layout, and refreshes labels on exit. Demo models include greeting-model (with entered / greeted and greet-me), user-interaction-model (first and last name), and list-demo-model (a color list with selection, add, and delete). The timer scene defines timer-status-morph, a label-morph that opts into stepping via wants-steps-p, step-time, and step, and arms a 1500 ms morphic-alarm banner.
+
+** Events, shortcuts, and the menu bar
+
+process-event dispatches :motion, :motion-enter, :motion-leave, :pressed, :released, :key-pressed, :resize, :timeout, and :menu-simple to the framework's event, focus, and stepping machinery, then invokes *after-redraw-event-hook* to flush world damage to the host and request a redraw. handle-key-pressed routes ALT shortcuts (currently Alt-R to rebuild the scene), text-editing keys to the focused text-model-morph (arrows, Home/End, Delete, Backspace, Ctrl-A select-all, printable input), list navigation to a focused pluggable-list-morph, and Return to greet-me. make-scene-menu-bar builds the New / Scene / About / Quit buttons, with New resetting the current scene, About opening a GTK4 about dialog, and Quit closing the application windows; the Scene button pops up make-scene-picker-menu anchored below itself.
+
+** Companion projects and license
+
+The framework itself lives at https://github.com/bigos/basic-morphenator, and its headless foundation at https://github.com/bigos/morphenator-core; a design reference for the scenes is the Cuis DesignGUI documentation at https://drcuis.github.io/DesignGUI/.
+
+The project is released into the public domain under the Unlicense; author Jacek Podkanski, https://github.com/bigos.
