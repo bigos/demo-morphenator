@@ -11,16 +11,16 @@
    #:process-event
    #:draw-window
    #:menu-bar
+   #:make-scene-menu-bar
    #:handle-key-pressed
    #:handle-menu-action
    #:handle-window-resize
    #:dispatch-mouse-button
    #:init-gui
    #:activate-world
-   #:configure-gui-hooks
    #:scene-window-title
    #:*scene*
-   #:basic-morphenator-window
+   #:*default-display-host*
    #:greeting-model
    #:entered
    #:greeted
