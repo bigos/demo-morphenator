@@ -113,11 +113,10 @@
 
 (defun dispatch-mouse-button (event args)
   (destructuring-bind ((button x y)) args
-    (declare (ignore event button))
     (let ((target (or (find-the-morph x y)
                       (current-world))))
       (when target
-        (handle-event-mouse-button target :pressed 1 x y)))))
+        (handle-event-mouse-button target event button x y)))))
 
 (defmethod process-event ((host mc:display-host) event &rest args)
   (unless (or (member event '(:timeout :motion))
