@@ -198,16 +198,17 @@
            (when w (mark-needs-redraw w))
            (setf changed-p t))))
       (:pressed
-       (dispatch-mouse-button event args)
-       (setf changed-p (world-needs-redraw-p)))
+       (let ((w (current-world)))
+         (dispatch-mouse-button event args)
+         (setf changed-p (and w (world-needs-redraw-p w)))))
       (:released
        (let* ((w (current-world))
               (fm (and w (world-keyboard-focus w))))
          (when (and fm (typep fm 'text-model-morph) (is-selecting fm))
            (finish-text-selection fm)
-           (record-morph-damage fm)))
-       (dispatch-mouse-button event args)
-       (setf changed-p (world-needs-redraw-p)))
+           (record-morph-damage fm))
+         (dispatch-mouse-button event args)
+         (setf changed-p (and w (world-needs-redraw-p w)))))
       (:resize
        (destructuring-bind ((w h)) args
          (handle-window-resize host w h)
