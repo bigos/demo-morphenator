@@ -562,7 +562,7 @@ refresh labels if requested, and return WORLD-VAR."
   (let* ((world (make-instance 'bm:world-morph
                                :color "white"
                                :extent (make-instance 'bm:extent :x 600 :y 400)))
-         (menu-bar (make-scene-menu-bar world))
+         (menu-bar (make-scene-menu-bar))
          (view (make-instance 'bm:boxed-morph
                               :color "light gray"
                               :location (make-instance 'bm:location :x 20 :y 44)
