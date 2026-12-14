@@ -108,9 +108,7 @@ refresh labels if requested, and return WORLD-VAR."
                                     :padding-x 10
                                     :padding-y 10
                                     :separation ,separation
-                                    :extent (make-instance 'extent :x 600 :y 400)
-                                    :layout-spec (make-layout-spec :proportional-width 1.0
-                                                                   :proportional-height 1.0))))
+                                    :extent (make-instance 'extent :x 600 :y 400))))
      (with-deferred-layout ()
        (add-morph ,world-var ,view-var)
        ,@(when include-menu-bar-p
