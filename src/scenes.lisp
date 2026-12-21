@@ -49,6 +49,7 @@ We can use REPL to create snapshots of scenes
     (:menu-demo             . "Menu Demo")
     (:selection-menu-demo   . "Selection Menu Demo")
     (:checkbox-demo         . "Checkbox Demo")
+    (:radio-demo            . "Radio Demo")
     (:user-interaction-demo . "User Interaction Demo")
     (:list-demo             . "List Demo")
     (:timer-demo            . "Timer Demo"))
@@ -76,6 +77,7 @@ world, update window title/host, and request a redraw."
         (mark-needs-redraw world))
       (mc:request-redraw host))
     world))
+
 (defun make-scene-picker-menu (&optional (world (current-world)))
   "Build a popup MENU-MORPH listing *AVAILABLE-SCENES*."
   (declare (ignore world))
@@ -206,8 +208,8 @@ refresh labels if requested, and return WORLD-VAR."
   "Scene built by INIT-GUI:
   :greeting, :row, :row-left-center, :row-center-center, :row-center-top,
   :row-proportional-fill, :row-proportional-gaps, :nesting, :button-demo,
-  :menu-demo, :selection-menu-demo, :checkbox-demo, :user-interaction-demo,
-  :list-demo, or :timer-demo.")
+  :menu-demo, :selection-menu-demo, :checkbox-demo, :radio-demo,
+  :user-interaction-demo, :list-demo, or :timer-demo.")
 
 (defgeneric init-gui (model))
 
@@ -225,6 +227,7 @@ refresh labels if requested, and return WORLD-VAR."
     (:menu-demo             (build-menu-demo-scene model))
     (:selection-menu-demo   (build-selection-menu-demo-scene model))
     (:checkbox-demo         (build-checkbox-demo-scene model))
+    (:radio-demo            (build-radio-demo-scene model))
     (:user-interaction-demo (build-user-interaction-demo-scene model))
     (:list-demo             (build-list-demo-scene model))
     (:timer-demo            (build-timer-demo-world))))
@@ -537,6 +540,40 @@ refresh labels if requested, and return WORLD-VAR."
           (add-morph panel cb-c)
           (add-morph view status-label))))))
 
+;;; --------------------- radio demo -------------------------------------------
+(defun build-radio-demo-scene (model)
+  (declare (ignore model))
+  (let ((group (make-instance 'radio-group)))
+    (with-scene-world (world view :h-align :center :separation 12)
+      (let* ((panel (make-instance 'layout-morph
+                                   :color "orange"
+                                   :direction :vertical
+                                   :h-align :left
+                                   :padding-x 14
+                                   :padding-y 12
+                                   :separation 10
+                                   :extent (make-instance 'extent :x 320 :y 130)))
+             (status-label (make-instance 'label-morph
+                                          :color "yellow"
+                                          :font '(:family "Ubuntu Mono" :size 15 :color "black")
+                                          :contents "Selected: Tooltips"))
+             (rb-a (make-radio-button group "Show Grid" "Grid"
+                                      :tooltip "Select grid mode"))
+             (rb-b (make-radio-button group "Enable Tooltips" "Tooltips"
+                                      :tooltip "Select tooltips mode"))
+             (rb-c (make-radio-button group "Auto-save" "Auto-save"
+                                      :tooltip "Select auto-save mode")))
+        (setf (on-change group)
+              (lambda (val)
+                (setf (contents status-label) (format nil "Selected: ~A" (or val "None")))
+                (refresh-world-labels world)))
+        (select-radio-button group rb-b)
+        (add-morph view panel)
+        (add-morph panel rb-a)
+        (add-morph panel rb-b)
+        (add-morph panel rb-c)
+        (add-morph view status-label)))))
+
 ;;; timer demo -----------------------------------------------------------------
 (defclass timer-status-morph (bm:label-morph)
   ((tick-count :initarg :tick-count :initform 0 :accessor tick-count)
@@ -810,6 +847,7 @@ refresh labels if requested, and return WORLD-VAR."
         (all (colors model)))
     (when (and (plusp idx) (<= idx (length all)))
       (nth (1- idx) all))))
+
 (defun valid-color-name-p (color-str)
   "Return T if COLOR-STR is a non-empty color string that does not fail color lookup."
   (and (stringp color-str)
