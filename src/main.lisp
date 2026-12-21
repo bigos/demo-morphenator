@@ -243,6 +243,7 @@
     (:button-demo           "Button Demo")
     (:selection-menu-demo   "Menu Demo")
     (:checkbox-demo         "Checkbox Demo")
+    (:radio-demo            "Radio Demo")
     (:timer-demo            "Timer Demo")
     (:user-interaction-demo "User Interaction Demo")
     (:list-demo             "List Demo")
