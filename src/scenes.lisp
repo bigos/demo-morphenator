@@ -183,7 +183,8 @@ world, update window title/host, and request a redraw."
                                   (include-menu-bar-p t))
                             &body body)
   "Create a root WORLD-MORPH and full-viewport vertical LAYOUT-MORPH VIEW-VAR,
-optionally attach a top morph menu bar, execute BODY inside WITH-DEFERRED-LAYOUT,
+attach an optional top menu bar to WORLD (not VIEW-VAR) so VIEW-VAR contains
+only the scene's own children, execute BODY inside WITH-DEFERRED-LAYOUT,
 refresh labels if requested, and return WORLD-VAR."
   `(let* ((,world-var (make-instance 'world-morph))
           (,view-var (make-instance 'layout-morph
@@ -193,11 +194,18 @@ refresh labels if requested, and return WORLD-VAR."
                                     :padding-x 10
                                     :padding-y 10
                                     :separation ,separation
-                                    :extent (make-instance 'extent :x 600 :y 400))))
+                                    :extent (make-instance 'extent :x 600 :y
+                                                           ,(if include-menu-bar-p 368 400))
+                                    :layout-spec (make-instance 'layout-spec
+                                                                :proportional-width 1.0))))
      (with-deferred-layout ()
        (add-morph ,world-var ,view-var)
        ,@(when include-menu-bar-p
-           `((add-morph ,view-var (make-scene-menu-bar))))
+           `((let ((bar (make-scene-menu-bar)))
+               (setf (location bar) (make-instance 'location :x 0 :y 0)
+                     (extent bar) (make-instance 'extent :x 600 :y 32))
+               (setf (location ,view-var) (make-instance 'location :x 0 :y 32))
+               (add-morph ,world-var bar))))
        ,@body)
      ,@(when refresh-labels-p
          `((refresh-world-labels ,world-var)))
@@ -661,8 +669,8 @@ refresh labels if requested, and return WORLD-VAR."
                                                   (bm:contents status) "Ticks: 0")
                                             (bm:record-morph-damage status)
                                             (funcall arm-alarm))))
-    (bm:add-morph world menu-bar)
     (bm:add-morph world view)
+    (bm:add-morph world menu-bar)
     (bm:add-morph view status)
     (bm:add-morph view banner)
     (bm:add-morph view toggle-btn)

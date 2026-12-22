@@ -7,13 +7,6 @@
 
 (in-suite demo-morphenator-suite)
 
-;;; NOTE: this file exercises the real GTK event pathway in one test
-;;; (CTRL-A-SELECT-ALL-VIA-GTK-TRANSLATION, which goes through
-;;; TRANSLATE-KEY-ARGS) and the simplified pathway in most others
-;;; (direct PROCESS-EVENT calls).  The latter is faster and clearer for
-;;; exercising HANDLE-KEY-PRESSED logic; the former catches bugs in the
-;;; translation layer that the simplified pathway bypasses entirely.
-
 ;;; ========================= snapshot helpers =================================
 ;;; this is supposed to be nil, because all-tests-loader.lisp sets it
 (defvar *save-test-snapshots* nil
@@ -483,11 +476,6 @@
         (is (typep world 'bm:world-morph))
         (is-true (bm:submorphs world))))))
 
-;;; NOTE: the Ctrl+A dispatch below passes (:CTRL) directly to PROCESS-EVENT.
-;;; That works at this layer because HANDLE-KEY-PRESSED looks for :CTRL --
-;;; but it does NOT exercise TRANSLATE-KEY-ARGS, which is what the real GTK
-;;; event pathway uses.  See CTRL-A-SELECT-ALL-VIA-GTK-TRANSLATION above for
-;;; the test that actually covers the translation layer.
 (test user-interaction-demo-greets-full-name-via-button-and-return
   "Verify :user-interaction-demo sets title, accepts first/last name, and greets on click or Return."
   (with-fixture with-test-window (:user-interaction-demo)
@@ -1100,12 +1088,14 @@ and marks world damage on selection change."
         ;; Focus the list and step down with Down arrow
         (setf (bm:world-keyboard-focus world) color-list)
         (bm:clear-needs-redraw world)
-        (process-event win :key-pressed "" "Down" 0 nil)
-        (is (= 2 (bm:list-selected-index color-list)))
-        (is (string= "green" (bm:color view)))
-        (is (string= "You selected green." (bm::label-text selected-label)))
-        (is-true (bm:world-needs-redraw-p world))
-        (is-true (consp (bm:damage-recorder world)))
+        (let ((dm::*after-redraw-event-hook*
+                (lambda (&rest _) (declare (ignore _)) nil)))
+          (process-event win :key-pressed "" "Down" 0 nil)
+          (is (= 2 (bm:list-selected-index color-list)))
+          (is (string= "green" (bm:color view)))
+          (is (string= "You selected green." (bm::label-text selected-label)))
+          (is-true (bm:world-needs-redraw-p world))
+          (is-true (consp (bm:damage-recorder world))))
 
         ;; Jump to end with End key
         (process-event win :key-pressed "" "End" 0 nil)
