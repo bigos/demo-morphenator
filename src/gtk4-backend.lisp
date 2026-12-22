@@ -182,20 +182,20 @@
     (gtk4:connect key-controller "key-pressed"
                   (lambda (_ctrl &rest args)
                     (declare (ignore _ctrl))
-                    (process-event host :key-pressed
-                                   (%translate-gtk4-key-args args))))
+                    (apply #'process-event host :key-pressed
+                           (%translate-gtk4-key-args args))))
 
     (gtk4:widget-add-controller area motion-controller)
     (gtk4:connect motion-controller "enter"
                   (lambda (_ctrl &rest args)
                     (declare (ignore _ctrl))
-                    (process-event host :motion-enter
-                                   (%xy-from-signal-args args))))
+                    (apply #'process-event host :motion-enter
+                           (%xy-from-signal-args args))))
     (gtk4:connect motion-controller "motion"
                   (lambda (_ctrl &rest args)
                     (declare (ignore _ctrl))
-                    (process-event host :motion
-                                   (%xy-from-signal-args args))))
+                    (apply #'process-event host :motion
+                           (%xy-from-signal-args args))))
     (gtk4:connect motion-controller "leave"
                   (lambda (_ctrl &rest args)
                     (declare (ignore _ctrl args))
@@ -204,20 +204,20 @@
     (gtk4:widget-add-controller area click-controller)
     (gtk4:connect click-controller "pressed"
                   (lambda (gesture &rest args)
-                    (let ((btn (gtk4:gesture-single-current-button gesture))
-                          (xy (%click-coords-from-signal-args args)))
-                      (process-event host :pressed (cons btn xy)))))
+                    (let* ((btn (gtk4:gesture-single-current-button gesture))
+                           (xy (%click-coords-from-signal-args args)))
+                      (process-event host :pressed btn (first xy) (second xy)))))
     (gtk4:connect click-controller "released"
                   (lambda (gesture &rest args)
-                    (let ((btn (gtk4:gesture-single-current-button gesture))
-                          (xy (%click-coords-from-signal-args args)))
-                      (process-event host :released (cons btn xy)))))
+                    (let* ((btn (gtk4:gesture-single-current-button gesture))
+                           (xy (%click-coords-from-signal-args args)))
+                      (process-event host :released btn (first xy) (second xy)))))
 
     (gtk4:connect area "resize"
                   (lambda (_area &rest args)
                     (declare (ignore _area))
-                    (process-event host :resize
-                                   (%resize-dims-from-signal-args args host))))
+                    (apply #'process-event host :resize
+                           (%resize-dims-from-signal-args args host))))
 
     (glib:timeout-add 250
                       (lambda (&rest args)

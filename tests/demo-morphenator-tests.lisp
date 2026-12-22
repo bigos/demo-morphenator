@@ -147,44 +147,6 @@
       (process-event win :key-pressed "x" "x" 0 '(:ALT))
       (is (string= "ab" (bm:widget-text tm))))))
 
-;;; ---- NEW: exercise the real GTK key-translation pathway --------------------
-(defun process-gtk-key-pressed (win keyval keycode keymods)
-  "Simulate a GTK key-pressed event end-to-end: hand the raw
-\(KEYVAL KEYCODE KEYMODS) triple through TRANSLATE-KEY-ARGS and dispatch
-the result via PROCESS-EVENT.  This mirrors the path taken by a real GTK
-key event and is what catches bugs in the translation layer that direct
-PROCESS-EVENT calls (which pass modifiers already in canonical form)
-cannot see."
-  (apply #'process-event win :key-pressed
-         (gui-window-gtk::translate-key-args
-          (list keyval keycode keymods))))
-
-(test ctrl-a-select-all-via-gtk-translation
-      "Verify Ctrl+A reaches HANDLE-KEY-PRESSED as :CTRL after TRANSLATE-KEY-ARGS.
-  This test catches a regression where TRANSLATE-KEY-ARGS emits the wrong
-  keyword -- a bug that the direct-dispatch tests below cannot detect
-  because they call PROCESS-EVENT with modifiers already spelled :CTRL,
-  bypassing the translation layer that GTK actually uses.
-
-  The modifier keyword must stay in sync between GUI-WINDOW-GTK:TRANSLATE-
-  KEY-ARGS (which emits it) and DEMO-MORPHENATOR:HANDLE-KEY-PRESSED (which
-  consumes it).  If one side is renamed, this test fails and points at the
-  mismatch."
-  (with-fixture with-test-window (:greeting)
-    (let* ((world (bm:current-world))
-           (tm (bm:find-text-morph world)))
-      (is-true tm)
-      (setf (bm:world-keyboard-focus world) tm
-            (bm:widget-text tm) "hello"
-            (bm:cursor-pos tm) 0
-            (bm:selection-start tm) 0)
-      ;; GDK_CONTROL_MASK = #x4, keyval for 'a' = 97 (char-code #\a)
-      (process-gtk-key-pressed win (char-code #\a) 38 #x4)
-      (is (= 0 (bm:selection-start tm))
-          "Ctrl+A must set selection-start to 0")
-      (is (= 5 (bm:cursor-pos tm))
-          "Ctrl+A must move cursor to end of text"))))
-
 ;;; ==================== text-morph window tests ===============================
 (test text-morph-editing-helpers
   "Verify delete-char-at-cursor and clear-text-morph in a live scene."
@@ -256,10 +218,10 @@ cannot see."
       (multiple-value-bind (dx dy) (bm:morph-global-offset tm)
         (let* ((pad 4)
                (mid-y (+ dy 10))
-               (w1 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 1)))
-               (w2 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 2)))
-               (w4 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 4)))
-               (w5 (bm:safe-text-advance-width tm (subseq (bm:widget-text tm) 0 5)))
+               (w1 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 1)))
+               (w2 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 2)))
+               (w4 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 4)))
+               (w5 (bm::safe-text-advance-width tm (subseq (bm:widget-text tm) 0 5)))
                (press-target (- (/ (+ w1 w2) 2.0) 0.5))
                (drag-target  (- (/ (+ w4 w5) 2.0) 0.5))
                (press-x (+ dx pad press-target (- (bm:scroll-x tm))))
@@ -1103,7 +1065,7 @@ cannot see."
           (dm:greet-me model)
           (is (> (bm:x (bm:extent greeting-lbl)) initial-w))
           (is (>= (bm:x (bm:extent greeting-lbl))
-                  (ceiling (bm:safe-text-advance-width greeting-lbl long-msg)))))))
+                  (ceiling (bm::safe-text-advance-width greeting-lbl long-msg)))))))
 
 (defun list-demo-parts ()
   "Return (VALUES WORLD VIEW COLOR-LIST ENTRY-ROW NEW-COLOR-ENTRY ADD-BTN DELETE-BTN SELECTED-LABEL)

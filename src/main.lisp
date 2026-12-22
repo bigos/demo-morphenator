@@ -155,7 +155,7 @@
       (record-damage-rect world 0 0 w h))))
 
 (defun dispatch-mouse-button (event args)
-  (destructuring-bind ((button x y)) args
+  (destructuring-bind (button x y) args
     (let ((target (or (find-the-morph x y)
                       (current-world))))
       (when target
@@ -180,7 +180,7 @@
            (when (bm:advance-world-clock w now-ms)
              (setf changed-p t)))))
       ((:motion :motion-enter)
-       (destructuring-bind ((x y)) args
+       (destructuring-bind (x y) args
          (let* ((w (current-world))
                 (drag-changed (update-text-drag-selection x))
                 (hover-changed (and w
@@ -210,16 +210,16 @@
          (dispatch-mouse-button event args)
          (setf changed-p (and w (world-needs-redraw-p w)))))
       (:resize
-       (destructuring-bind ((w h)) args
+       (destructuring-bind (w h) args
          (handle-window-resize host w h)
          (setf changed-p t)))
       (:key-pressed
-       (destructuring-bind ((entered key-name key-code mods)) args
+       (destructuring-bind (entered key-name key-code mods) args
          (format t "~&>>> key pressed ~S~%" (list entered key-name key-code mods))
          (when (handle-key-pressed entered key-name key-code mods host)
            (setf changed-p t))))
       (:menu-simple
-       (destructuring-bind ((action)) args
+       (destructuring-bind (action) args
          (handle-menu-action action)
          (mc:focus-host host)
          (let ((w (current-world)))
