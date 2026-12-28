@@ -857,13 +857,10 @@ refresh labels if requested, and return WORLD-VAR."
       (nth (1- idx) all))))
 
 (defun valid-color-name-p (color-str)
-  "Return T if COLOR-STR is a non-empty color string that does not fail color lookup."
+  "Return T if COLOR-STR is a non-empty color string accepted by MORPHENATOR-CORE."
   (and (stringp color-str)
        (plusp (length (string-trim '(#\Space #\Tab) color-str)))
-       (let ((fn-sym (find-symbol "RGBA" :morphenator-core)))
-         (if (and fn-sym (fboundp fn-sym))
-             (not (null (ignore-errors (funcall fn-sym color-str))))
-             t))))
+       (not (null (ignore-errors (mc:rgba-for-color color-str))))))
 
 (defun apply-selected-color (model)
   (let ((chosen (selected-color-name model))
