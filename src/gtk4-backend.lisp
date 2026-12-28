@@ -9,7 +9,7 @@
    (gtk-app :std nil)))
 
 (defmethod mc:request-redraw ((host gtk4-display-host) &optional damage-rects)
-  (declare (ignore damage-rects))
+  (mc:latch-frame-damage host damage-rects)
   (let ((area (drawing-area host)))
     (when area
       (gtk4:widget-queue-draw area))))
@@ -233,13 +233,25 @@
   (declare (ignore area data))
   (let ((host *default-display-host*))
     (when (typep host 'gtk4-display-host)
-      (mc:set-host-dimensions host w h)
-      (let ((cairo:*context* (make-instance 'cairo:context
-                                            :pointer cr
-                                            :width w
-                                            :height h
-                                            :pixel-based-p nil)))
-        (draw-window host)))))
+      (multiple-value-bind (host-w host-h) (mc:host-dimensions host)
+        (unless (and (eql w host-w) (eql h host-h))
+          (mc:set-host-dimensions host w h)))
+      (multiple-value-bind (damage _full-redraw-p)
+          (mc:consume-frame-damage host)
+        (declare (ignore _full-redraw-p))
+        (let ((prev-active (mc:active-damage-rects host)))
+          (setf (mc:active-damage-rects host) damage)
+          (unwind-protect
+               (let ((cairo:*context* (make-instance 'cairo:context
+                                                     :pointer cr
+                                                     :width w
+                                                     :height h
+                                                     :pixel-based-p nil)))
+                 (if damage
+                     (mc:with-damage-clip (damage)
+                       (draw-window host))
+                     (draw-window host)))
+            (setf (mc:active-damage-rects host) prev-active)))))))
 
 (defun run-gtk4-backend (host &key (width 600) (height 400))
   "Start a GTK4 application window backed by HOST (a GTK4-DISPLAY-HOST)."
