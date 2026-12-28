@@ -748,7 +748,7 @@ refresh labels if requested, and return WORLD-VAR."
 
 ;;; ================= user interaction demo ====================================
 (defparameter *balloon-image-path*
-  (asdf:system-relative-pathname :demo-morphenator "assets/hot-air-baloon.png")
+  (asdf:system-relative-pathname :demo-morphenator "assets/hot-air-balloon.png")
   "Path to the hot air balloon PNG asset.")
 
 (defclass/std user-interaction-model (greeting-model)
