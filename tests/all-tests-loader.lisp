@@ -1,10 +1,10 @@
 ;;; all-tests-loader.lisp
 
-(asdf:load-system :basic-morphenator :force t)
-(asdf:load-system :demo-morphenator :force t)
+(asdf:load-system :basic-morphenator)
+(asdf:load-system :demo-morphenator)
 
-(asdf:load-system :basic-morphenator/tests :force t)
-(asdf:load-system :demo-morphenator/tests :force t)
+(asdf:load-system :basic-morphenator/tests)
+(asdf:load-system :demo-morphenator/tests)
 
 (defun in-repl-p ()
   (or (find-package :swank)
