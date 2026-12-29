@@ -15,14 +15,12 @@
                (:file "main"))
   :in-order-to ((test-op (test-op "demo-morphenator/tests"))))
 
-(defsystem "demo-morphenator/tests"
+(asdf:defsystem "demo-morphenator/tests"
   :depends-on (#:demo-morphenator #:fiveam)
   :pathname "tests/"
   :serial t
   :components ((:file "test-packages")
                (:file "demo-morphenator-tests"))
   :perform (test-op (op c)
-                    (uiop:symbol-call :fiveam :run!
-                                      (uiop:find-symbol*
-                                       :demo-morphenator-suite
-                                       :demo-morphenator-test))))
+                    (unless (uiop:symbol-call :demo-morphenator-test :run-the-tests)
+                      (error "demo-morphenator tests failed"))))
